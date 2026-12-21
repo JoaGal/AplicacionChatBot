@@ -11,14 +11,21 @@ Chat con IA. Arquitectura cliente-servidor:
 package.json        scripts para levantar cliente y servidor juntos
 
 client/src/
-  app/              rutas y páginas (App Router)
+  app/
+    page.tsx                     inicio: elegir repositorio
+    repos/[owner]/[repo]/        chat de un repositorio
   components/
-    chat/           componentes del chat
-    ui/             componentes genéricos (botones, inputs, modales)
-  contexts/         estado global (React Context)
-  hooks/            hooks propios
-  lib/              cliente HTTP hacia el server y helpers
-  types/            tipos de TypeScript
+    ui/             piezas genéricas: Button, Card, Badge, Logo, ThemeToggle
+    layout/         AppShell (sidebar + menú móvil), Sidebar, RepoList, TopBar
+    home/           formulario de repositorio y video demo
+    chat/           vista del chat, mensajes, estados (carga/error), input, feedback
+    triage/         resultado del análisis: tabla/tarjetas de issues, badges, RepoCard
+    debug/          panel de debug (lateral en desktop, hoja inferior en celular)
+  contexts/         ShellContext (abrir el menú móvil desde cualquier TopBar)
+  data/             datos de ejemplo mientras no hay conexión con el server
+  hooks/            useTheme (claro/oscuro)
+  utils/            funciones puras: cn, formato de números, parseRepo, script del tema
+  types/            tipos compartidos (chat, repo, triage)
 
 server/
   index.js          levanta el servidor (y exporta la app para Vercel)
