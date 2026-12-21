@@ -15,6 +15,10 @@ const envSchema = z
     SUPABASE_URL: z.url().optional(),
     SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
 
+    // Sin token GitHub permite 60 requests por hora; con token, 5.000
+    GITHUB_TOKEN: z.string().optional(),
+    GITHUB_API_URL: z.url().default("https://api.github.com"),
+
     UPSTASH_REDIS_REST_URL: z.url().optional(),
     UPSTASH_REDIS_REST_TOKEN: z.string().optional(),
   })

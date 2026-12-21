@@ -19,6 +19,8 @@ const httpLogger = pinoHttp({
     return "info";
   },
   autoLogging: { ignore: (req) => req.url === "/api/health" },
+  // El detalle del error ya lo registra el errorHandler; acá solo queda el resumen del request
+  customErrorObject: (req, res, error, val) => ({ ...val, err: undefined }),
   serializers: {
     req: (req) => ({ id: req.id, method: req.method, url: req.url }),
     res: (res) => ({ statusCode: res.statusCode }),

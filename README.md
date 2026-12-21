@@ -40,8 +40,8 @@ server/
     services/
       llm/          integración con OpenAI y prompts
       tools/        tools que el LLM puede llamar
-      external/     clientes de APIs externas
-    schemas/        esquemas Zod (requests y outputs del LLM)
+      github/       cliente de GitHub: githubClient + una función por archivo (fetchRepo, fetchIssues…)
+    schemas/        esquemas Zod (requests, respuestas de GitHub y outputs del LLM)
     middleware/
       httpLogger.js       log por request + X-Request-Id
       handleRateLimit.js  rate limit (Upstash o memoria)
@@ -85,6 +85,8 @@ También se pueden levantar por separado con `npm run dev:server` y `npm run dev
 | `PORT` | No | Puerto del server (default `4000`) |
 | `CLIENT_URL` | No | Origen permitido por CORS (default `http://localhost:3000`) |
 | `LOG_LEVEL` | No | Nivel de log (default `info`) |
+| `GITHUB_TOKEN` | Recomendada | Token de GitHub de solo lectura. Sin token: 60 requests/hora; con token: 5.000 |
+| `GITHUB_API_URL` | No | Base de la API de GitHub (default `https://api.github.com`). Útil para tests |
 | `OPENAI_API_KEY` | Sí* | API key de OpenAI |
 | `SUPABASE_URL` | Sí* | URL del proyecto de Supabase |
 | `SUPABASE_SERVICE_ROLE_KEY` | Sí* | Key de servicio de Supabase (solo server) |
@@ -100,6 +102,18 @@ Si una variable obligatoria falta o es inválida, el server no arranca y muestra
 | Variable | Descripción |
 |---|---|
 | `NEXT_PUBLIC_API_URL` | URL del server (default local `http://localhost:4000`) |
+
+## API del servidor
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/health` | Estado del servidor (para monitoreo) |
+| GET | `/api/github/repos/:owner/:repo` | Datos del repositorio: estrellas, issues y PRs abiertos, lenguaje |
+| GET | `/api/github/repos/:owner/:repo/issues?state=open&limit=10` | Issues (sin pull requests). `limit` de 1 a 30 |
+| GET | `/api/github/repos/:owner/:repo/pulls?state=open&limit=10` | Pull requests |
+| GET | `/api/github/rate-limit` | Cuota restante de la API de GitHub |
+
+Los errores siempre responden `{ error, requestId }` con el código HTTP correspondiente.
 
 ## Decisiones técnicas
 
@@ -128,6 +142,16 @@ Todas pasan por `fetchWithTimeout`:
 - **Errores tipados** (`ExternalApiError` con `kind`: `TIMEOUT`, `NOT_FOUND`, `RATE_LIMITED`, etc.). Así una tool puede decidir qué hacer; por ejemplo, avisarle al LLM que una ciudad no existe en vez de cortar la conversación.
 
 El peor caso con los valores por defecto es de unos 10 s, por debajo del límite de duración de una función en Vercel.
+
+### Integración con GitHub
+Se eligió la API REST de GitHub porque es el centro del producto: el asistente analiza repositorios reales. Cada respuesta se valida con Zod y se transforma a un formato propio, así el resto de la app no depende de la forma exacta de los datos de GitHub.
+
+- **Issues vs. pull requests**: el endpoint `/issues` de GitHub también devuelve PRs. Se filtran por el campo `pull_request`, y se piden de más para completar el `limit`.
+- **Conteo de issues**: `open_issues_count` de GitHub suma issues y PRs. Se cuentan los PRs con la API de búsqueda y se restan. Si esa búsqueda falla (tiene su propio límite), el repo se devuelve igual con esos dos números en `null`.
+- **Rate limit de GitHub**: cuando se agota la cuota, GitHub responde **403** (no 429) con `x-ratelimit-remaining: 0`. Se detecta, no se reintenta (la cuota se renueva recién a la hora indicada) y se informa a qué hora se renueva. El límite secundario (`Retry-After`) sí se reintenta si la espera es corta.
+- **Errores claros**: repo inexistente o privado → 404 con mensaje para el usuario; issues desactivados (410) → 404; formato inesperado → 502; timeout → 504; cuota agotada → 503.
+- **Cuerpo de los issues**: se recorta a 2.000 caracteres para no gastar tokens del LLM de más.
+- **Validación de parámetros**: `owner`, `repo`, `state` y `limit` se validan con Zod antes de llamar a GitHub, con las mismas reglas de nombres que usa GitHub.
 
 ### Manejo de errores
 Express 5 reenvía los errores de handlers async al `errorHandler`, que los traduce a respuestas consistentes (`{ error, requestId }`). Cubre validación de Zod, JSON inválido, body demasiado grande, fallas de APIs externas y errores inesperados (500, sin filtrar detalles internos).

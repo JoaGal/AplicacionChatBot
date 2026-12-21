@@ -19,12 +19,6 @@ const parseRetryAfter = (header) => {
   return Number.isNaN(date) ? null : Math.max(0, date - Date.now());
 };
 
-const isRetryable = (kind) =>
-  kind === ExternalErrorKind.TIMEOUT ||
-  kind === ExternalErrorKind.NETWORK ||
-  kind === ExternalErrorKind.RATE_LIMITED ||
-  kind === ExternalErrorKind.SERVER_ERROR;
-
 const kindFromStatus = (status) => {
   if (status === 404) return ExternalErrorKind.NOT_FOUND;
   if (status === 429) return ExternalErrorKind.RATE_LIMITED;
@@ -40,6 +34,9 @@ const kindFromStatus = (status) => {
  *   en 429 respeta Retry-After (con tope).
  * - Por defecto solo reintenta GET/HEAD para no duplicar efectos.
  * - Si se pasa `schema` (Zod), valida la respuesta.
+ * - `mapErrorResponse(res, error)` permite que cada API ajuste el error
+ *   (ej: GitHub responde 403 cuando se agota la cuota, no 429).
+ * - No reintenta si el servidor pide esperar más que MAX_RETRY_AFTER_MS.
  * - Siempre falla con ExternalApiError.
  *
  * @param {string | URL} url
@@ -48,10 +45,11 @@ const kindFromStatus = (status) => {
  *   timeoutMs?: number,
  *   retries?: number,
  *   schema?: import("zod").ZodType,
+ *   mapErrorResponse?: (res: Response, error: ExternalApiError) => ExternalApiError | undefined,
  * }} options
  */
 export async function fetchWithTimeout(url, options) {
-  const { service, timeoutMs = DEFAULT_TIMEOUT_MS, retries, schema, signal, ...init } = options;
+  const { service, timeoutMs = DEFAULT_TIMEOUT_MS, retries, schema, signal, mapErrorResponse, ...init } = options;
   const method = (init.method ?? "GET").toUpperCase();
   const maxRetries = retries ?? (method === "GET" || method === "HEAD" ? DEFAULT_GET_RETRIES : 0);
 
@@ -78,6 +76,7 @@ export async function fetchWithTimeout(url, options) {
         upstreamStatus: res.status,
         message: messageForStatus(service, res.status),
       });
+      error = mapErrorResponse?.(res, error) ?? error;
       // Se descarta el body para liberar la conexión
       await res.body?.cancel();
     } catch (err) {
@@ -95,7 +94,8 @@ export async function fetchWithTimeout(url, options) {
       });
     }
 
-    if (attempt >= maxRetries || !isRetryable(error.kind)) throw error;
+    if (attempt >= maxRetries || !error.retryable) throw error;
+    if (retryAfterMs !== null && retryAfterMs > MAX_RETRY_AFTER_MS) throw error;
 
     const backoff = BASE_BACKOFF_MS * 2 ** attempt;
     const delay = Math.min(retryAfterMs ?? backoff, MAX_RETRY_AFTER_MS);

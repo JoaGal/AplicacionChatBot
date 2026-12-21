@@ -20,7 +20,8 @@ const errorHandler = (err, req, res, next) => {
   }
 
   if (err instanceof ExternalApiError) {
-    req.log.warn({ err, service: err.service, upstreamStatus: err.upstreamStatus }, "Falla de API externa");
+    // Falla esperada de un servicio externo: se loguea resumida, sin stack
+    req.log.warn({ service: err.service, kind: err.kind, upstreamStatus: err.upstreamStatus, reason: err.message }, "Falla de API externa");
     return res.status(err.statusCode).json({ error: err.message, requestId });
   }
 
