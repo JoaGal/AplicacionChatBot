@@ -27,8 +27,32 @@ const captionAt = (seconds: number) => CAPTIONS.findLast((c) => c.start <= secon
 // Notebook dibujada con CSS: la pantalla mantiene 16:10 y todo escala con el ancho
 export function LaptopDemo() {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const scrubbingRef = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [caption, setCaption] = useState(DEFAULT_CAPTION);
+
+  // Al arrastrar la barra de progreso, el navegador pausa el video y enseguida empieza a buscar (seeking).
+  // Esa pausa no es del usuario: no se muestra el botón de play y al soltar se sigue reproduciendo.
+  function handleSeeking() {
+    const video = videoRef.current;
+    if (!video || !playing || !video.paused || scrubbingRef.current) return;
+    scrubbingRef.current = true;
+    window.addEventListener(
+      "pointerup",
+      () => {
+        scrubbingRef.current = false;
+        video.play();
+      },
+      { once: true },
+    );
+  }
+
+  function handlePause() {
+    // Se espera un instante para saber si la pausa vino de arrastrar la barra
+    setTimeout(() => {
+      if (videoRef.current?.paused && !scrubbingRef.current) setPlaying(false);
+    }, 100);
+  }
 
   return (
     <figure className="mx-auto w-full max-w-3xl px-[4%]">
@@ -43,7 +67,8 @@ export function LaptopDemo() {
             muted
             preload="none"
             onPlay={() => setPlaying(true)}
-            onPause={() => setPlaying(false)}
+            onPause={handlePause}
+            onSeeking={handleSeeking}
             onTimeUpdate={(e) => setCaption(captionAt(e.currentTarget.currentTime))}
             onEnded={() => {
               setPlaying(false);
