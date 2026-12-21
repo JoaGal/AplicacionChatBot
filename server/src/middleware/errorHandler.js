@@ -26,6 +26,8 @@ const errorHandler = (err, req, res, next) => {
   }
 
   if (err instanceof AppError) {
+    // Los 5xx (ej: falla de la base de datos) se registran con la causa original
+    if (err.statusCode >= 500) req.log.error({ reason: err.message, cause: err.cause?.message ?? err.cause }, "Error del servidor");
     return res.status(err.statusCode).json({ error: err.message, requestId });
   }
 

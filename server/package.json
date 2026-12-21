@@ -10,7 +10,8 @@
   },
   "scripts": {
     "dev": "node --watch index.js",
-    "start": "node index.js"
+    "start": "node index.js",
+    "db:check": "node scripts/checkDatabase.js"
   },
   "dependencies": {
     "@upstash/ratelimit": "^2.2.4",
@@ -20,6 +21,7 @@
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
     "helmet": "^9.0.0",
+    "pg": "^8.23.1",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
     "zod": "^4.6.7"

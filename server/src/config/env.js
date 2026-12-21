@@ -10,10 +10,11 @@ const envSchema = z
     CLIENT_URL: z.url().default("http://localhost:3000"),
     LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 
-    // TODO: pasar a obligatorias al implementar el chat y la persistencia
+    // TODO: pasar a obligatoria al implementar el chat
     OPENAI_API_KEY: z.string().optional(),
-    SUPABASE_URL: z.url().optional(),
-    SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
+
+    // Base de datos (Postgres de Supabase). Usar la URL del "Transaction pooler" (puerto 6543)
+    DATABASE_URL: z.string().startsWith("postgres", "DATABASE_URL tiene que empezar con postgresql://"),
 
     // Sin token GitHub permite 60 requests por hora; con token, 5.000
     GITHUB_TOKEN: z.string().optional(),

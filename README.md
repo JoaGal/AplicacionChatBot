@@ -38,6 +38,7 @@ server/
     routes/         definición de endpoints (/api/...)
     controllers/    reciben el request y arman la respuesta
     services/
+      database/     una función por archivo con las consultas SQL (pg)
       llm/          integración con OpenAI y prompts
       tools/        tools que el LLM puede llamar
       github/       cliente de GitHub: githubClient + una función por archivo (fetchRepo, fetchIssues…)
@@ -47,7 +48,7 @@ server/
       handleRateLimit.js  rate limit (Upstash o memoria)
       errorHandler.js     respuesta de error centralizada
       notFound.js         404
-    database/       SQL y acceso a datos
+    database/       schema.sql (tablas de Supabase)
     utils/
       AppError.js          error con código HTTP
       ExternalApiError.js  error tipado de APIs externas
@@ -88,8 +89,7 @@ También se pueden levantar por separado con `npm run dev:server` y `npm run dev
 | `GITHUB_TOKEN` | Recomendada | Token de GitHub de solo lectura. Sin token: 60 requests/hora; con token: 5.000 |
 | `GITHUB_API_URL` | No | Base de la API de GitHub (default `https://api.github.com`). Útil para tests |
 | `OPENAI_API_KEY` | Sí* | API key de OpenAI |
-| `SUPABASE_URL` | Sí* | URL del proyecto de Supabase |
-| `SUPABASE_SERVICE_ROLE_KEY` | Sí* | Key de servicio de Supabase (solo server) |
+| `DATABASE_URL` | Sí | Conexión a Postgres de Supabase. Usar la URL del **Transaction pooler** (puerto 6543): Supabase → Connect → Transaction pooler |
 | `UPSTASH_REDIS_REST_URL` | En producción | Redis para el rate limit compartido |
 | `UPSTASH_REDIS_REST_TOKEN` | En producción | Token de Upstash |
 
@@ -112,6 +112,9 @@ Si una variable obligatoria falta o es inválida, el server no arranca y muestra
 | GET | `/api/github/repos/:owner/:repo/issues?state=open&limit=10` | Issues (sin pull requests). `limit` de 1 a 30 |
 | GET | `/api/github/repos/:owner/:repo/pulls?state=open&limit=10` | Pull requests |
 | GET | `/api/github/rate-limit` | Cuota restante de la API de GitHub |
+| GET | `/api/conversations` | Conversaciones de este navegador (requiere `X-Client-Id`) |
+| GET | `/api/conversations/:id/messages` | Mensajes de una conversación, con el feedback de cada uno |
+| PUT | `/api/messages/:id/feedback` | Guarda 👍/👎: body `{ "value": "up" \| "down" \| null }` |
 
 Los errores siempre responden `{ error, requestId }` con el código HTTP correspondiente.
 
@@ -142,6 +145,17 @@ Todas pasan por `fetchWithTimeout`:
 - **Errores tipados** (`ExternalApiError` con `kind`: `TIMEOUT`, `NOT_FOUND`, `RATE_LIMITED`, etc.). Así una tool puede decidir qué hacer; por ejemplo, avisarle al LLM que una ciudad no existe en vez de cortar la conversación.
 
 El peor caso con los valores por defecto es de unos 10 s, por debajo del límite de duración de una función en Vercel.
+
+### Persistencia (Supabase)
+El esquema está en `server/src/database/schema.sql` (se aplica desde el SQL Editor de Supabase). Hay 4 tablas: `conversations`, `messages`, `issue_classifications` y `feedback`.
+
+- **Sin login**: cada navegador genera un UUID, lo guarda en `localStorage` y lo manda en el header `X-Client-Id`. El server valida el formato y filtra todo por ese ID, así cada persona ve solo su historial. *Limitación*: si se borran los datos del navegador se pierde el historial. *Mejora futura*: login con GitHub usando Supabase Auth.
+- **Acceso con SQL (`pg`)**: las consultas están escritas en SQL plano, una función por archivo en `services/database/`. Se eligió SQL sobre el cliente JS de Supabase porque es más legible (sobre todo con joins) y los errores se lanzan solos, sin revisar `{ data, error }` en cada consulta.
+- **Conexiones en serverless**: en Vercel cada instancia abre sus propias conexiones, por eso se usa el *pooler* de Supabase (puerto 6543) y un pool chico (`max: 5`).
+- **Seguridad**: RLS activado y sin políticas públicas, así nadie accede desde el navegador; solo el server, con la conexión directa. Las consultas usan parámetros (`$1`, `$2`), nunca texto concatenado, para evitar inyección SQL.
+- **Caché de clasificaciones**: la clasificación de cada issue se guarda junto con su `updated_at` de GitHub. Si el issue no cambió, se reutiliza en vez de volver a llamar al LLM (ahorra tokens y tiempo).
+- **Errores**: si una consulta falla, `pg` lanza el error y llega al `errorHandler`, que responde 500 y lo registra en el log.
+- **Prueba de conexión**: `npm run db:check --prefix server` crea datos de prueba con las mismas funciones que usa la app, verifica que se lean bien y los borra.
 
 ### Integración con GitHub
 Se eligió la API REST de GitHub porque es el centro del producto: el asistente analiza repositorios reales. Cada respuesta se valida con Zod y se transforma a un formato propio, así el resto de la app no depende de la forma exacta de los datos de GitHub.
