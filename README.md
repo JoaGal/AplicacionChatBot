@@ -1,57 +1,280 @@
-# APLICACIONWEBCHAT
+# <img src="docs/logo.png" alt="" width="36" align="top"> GitHub Assistance
 
-Chat con IA. Arquitectura cliente-servidor:
+**Asistente de triage para issues y pull requests de GitHub.** Pegás un repositorio público y la IA lee sus issues y PRs reales, los clasifica por tipo, prioridad y área, y te explica qué atender primero. Después seguís preguntando en lenguaje natural.
+
+🔗 **App:** https://github-assistance.vercel.app
+
+🔌 **API:** https://github-assistance-api.vercel.app/api/health
+
+### Demo en escritorio
+
+<!-- Para que se reproduzca acá: editar en github.com, arrastrar el video y reemplazar esta línea por el link que genera -->
+▶️ [Ver el video de escritorio](docs/videos/github-assistance-desktop.mp4)
+
+### Demo en celular
+
+<!-- Para que se reproduzca acá: editar en github.com, arrastrar el video y reemplazar esta línea por <video src="LINK-QUE-GENERA" width="320" controls></video> -->
+▶️ [Ver el video de celular](docs/videos/github-assistance-mobile.mp4)
+
+---
+
+## Índice
+
+1. [Definición del producto](#definición-del-producto)
+2. [User stories](#user-stories)
+3. [Funcionalidades y bonus](#funcionalidades-y-bonus)
+4. [Decisiones técnicas y trade-offs](#decisiones-técnicas-y-trade-offs)
+5. [Limitaciones conocidas](#limitaciones-conocidas)
+6. [Mejoras futuras](#mejoras-futuras)
+7. [Arquitectura](#arquitectura)
+8. [Correr en local](#correr-en-local)
+9. [Variables de entorno](#variables-de-entorno)
+10. [API del servidor](#api-del-servidor)
+11. [Tests](#tests)
+
+---
+
+## Definición del producto
+
+### Problema que resuelve
+Un repositorio activo acumula decenas de issues y PRs sin ordenar: bugs críticos mezclados con preguntas, pedidos de features y errores de tipeo en la documentación. Decidir qué atender primero obliga a abrir uno por uno, leerlos y clasificarlos a mano. Es lento, y lo urgente se pierde entre lo que no lo es.
+
+### Público objetivo
+- **Mantenedores** de proyectos open source que reciben más issues de los que pueden leer.
+- **Equipos de desarrollo** que hacen triage semanal y quieren llegar a la reunión con todo ya ordenado.
+- **Contribuidores nuevos** que quieren entender en qué está un proyecto y dónde pueden ayudar.
+
+### Propuesta de valor
+- **En segundos sabés qué atender primero**: cada issue sale con tipo, prioridad, área y el motivo de la decisión.
+- **Datos reales, no inventados**: la IA consulta GitHub en vivo con herramientas y cita las fuentes con link a cada issue o PR.
+- **Conversación, no un reporte fijo**: después del análisis seguís preguntando ("¿qué PRs esperan revisión?", "contame del #123").
+- **Sin registro**: pegás el repo y empezás. Tu historial queda guardado en tu navegador.
+- **Transparente**: un panel de debug muestra qué herramientas eligió la IA, cuánto tardó cada paso y cuántos tokens usó.
+
+---
+
+## User stories
+
+### 1. Priorizar los issues de un repositorio
+**Como** mantenedor de un proyecto open source
+**quiero** que los issues abiertos se clasifiquen por tipo y prioridad
+**para** saber en qué trabajar primero sin leerlos uno por uno.
+
+Criterios de aceptación:
+- [x] Al pedir "Clasificá los issues", cada issue muestra tipo (`bug`, `feature`, `docs`, `question`), prioridad (`alta`, `media`, `baja`), área y el motivo.
+- [x] Los issues se ordenan por prioridad y se destaca el más urgente.
+- [x] Cada issue tiene un link a GitHub.
+- [x] Si un issue no cambió desde la última clasificación, se reutiliza el resultado sin volver a llamar a la IA.
+- [x] El resultado se puede copiar como JSON.
+
+### 2. Preguntar en lenguaje natural sobre el repositorio
+**Como** integrante de un equipo de desarrollo
+**quiero** preguntar por los bugs, PRs o un issue puntual en mis palabras
+**para** obtener respuestas con datos actuales sin navegar GitHub.
+
+Criterios de aceptación:
+- [x] La IA elige sola qué consultar (issues, PRs, un issue puntual o la clasificación) según la pregunta.
+- [x] La respuesta muestra las fuentes que usó, con link a GitHub, y los `#123` del texto son links.
+- [x] Si pregunto por un issue que no existe, la respuesta lo dice claramente en vez de inventar.
+- [x] Si GitHub o OpenAI fallan, veo un mensaje claro y puedo reintentar.
+
+### 3. Retomar un análisis anterior
+**Como** usuario que analiza varios repositorios
+**quiero** que mis conversaciones queden guardadas
+**para** volver a un repo otro día sin empezar de cero.
+
+Criterios de aceptación:
+- [x] La barra lateral lista los repos que analicé, en orden fijo.
+- [x] Al abrir un repo veo la conversación completa, con tablas y fuentes.
+- [x] Funciona sin crear una cuenta.
+- [x] Cada navegador ve solo su propio historial.
+
+### 4. Evaluar y auditar las respuestas de la IA
+**Como** desarrollador que evalúa la herramienta
+**quiero** ver cómo decidió la IA y calificar sus respuestas
+**para** confiar en el resultado y detectar errores.
+
+Criterios de aceptación:
+- [x] El panel de debug muestra las herramientas usadas con sus argumentos, la duración de cada paso, las vueltas con el modelo y los tokens.
+- [x] Puedo marcar cada respuesta con 👍 o 👎, y el voto queda guardado.
+- [x] Si guardar el voto falla, el botón vuelve a su estado anterior.
+
+---
+
+## Funcionalidades y bonus
+
+**Requisitos base**
+- ✅ Chat web desplegado en Vercel (cliente y servidor por separado).
+- ✅ Historial persistente en Supabase (Postgres).
+- ✅ Validación de entradas con Zod en el cliente y el servidor.
+- ✅ Estados claros de carga, error y éxito, con reintento.
+- ✅ OpenAI para interpretar la intención, generar respuestas y devolver JSON estructurado.
+- ✅ API externa real: GitHub REST, con manejo de errores HTTP, rate limit, timeout y validación de la respuesta.
+- ✅ 4 herramientas que la IA elige sola.
+- ✅ `.env.example` en cliente y servidor.
+
+**Bonus**
+- ⭐ **Tool calling nativo** de OpenAI, con argumentos validados y máximo 4 vueltas.
+- ⭐ **Few-shot prompting** en la clasificación.
+- ⭐ **Structured outputs**: JSON Schema generado desde Zod.
+- ⭐ **Panel de debug**: decisión de la IA, pasos, tokens y latencia.
+- ⭐ **Feedback 👍/👎** persistido, con actualización optimista.
+- ⭐ **Caché de clasificaciones** según el `updated_at` de cada issue.
+- ⭐ **Rate limiting** con Upstash Redis (y memoria en local).
+- ⭐ **Tests automáticos** con Vitest (56 tests, sin llamar a servicios reales).
+- ⭐ **Logs estructurados** con `pino` y `X-Request-Id` en cada request.
+- ⭐ **Modo claro/oscuro** y diseño responsive.
+
+---
+
+## Decisiones técnicas y trade-offs
+
+### ¿Por qué estas APIs y herramientas?
+
+**GitHub REST API.** Es el centro del producto: el asistente analiza repositorios reales. Es pública, está bien documentada y tiene datos que cambian todo el tiempo, así que la IA necesita consultarla en vivo y no responder de memoria. Con un token de solo lectura la cuota sube de 60 a 5.000 requests por hora.
+
+**OpenAI (`gpt-4o-mini`).** Barato y rápido, y soporta tool calling y structured outputs, que son las dos piezas del producto. El modelo se cambia con `OPENAI_MODEL`.
+
+**Supabase (Postgres).** Base relacional gestionada, gratis para empezar y con un pooler preparado para serverless. Guarda 4 tablas: `conversations`, `messages`, `issue_classifications` y `feedback`.
+
+**Las 4 herramientas de la IA** (`server/src/services/llm/tools/`, un archivo por herramienta):
+
+| Herramienta | Cuándo la usa | Qué hace |
+|---|---|---|
+| `list_issues` | Preguntas sobre bugs, pedidos o problemas | Issues recientes (sin PRs) con etiquetas y el comienzo de la descripción |
+| `list_pull_requests` | Preguntas sobre PRs | PRs recientes con estado (abierto, cerrado, mergeado) y si es borrador |
+| `get_issue` | Preguntas por un issue puntual (`#123`) | El issue completo, con su descripción |
+| `classify_issues` | "Clasificá", "priorizá", "qué atiendo primero" | Clasifica los issues abiertos y los muestra en una tabla |
+
+Se eligieron herramientas chicas y específicas en vez de una sola genérica: la IA elige mejor, cada una valida sus propios argumentos y el panel de debug muestra exactamente qué consultó.
+
+**Trade-offs:**
+- **Cliente y servidor separados**: más configuración (CORS, dos deploys), pero las claves de API, el LLM y la base de datos nunca llegan al navegador.
+- **SQL plano con `pg` en vez del cliente de Supabase**: las consultas son más legibles, sobre todo con joins, y los errores se lanzan solos. A cambio, no se usa Supabase Auth ni Realtime.
+- **Sin login**: se empieza al instante, pero el historial depende del navegador (ver limitaciones).
+
+### ¿Cómo se manejan los errores y edge cases?
+
+**Errores centralizados.** Express 5 reenvía los errores de handlers async al `errorHandler`, que responde siempre `{ error, requestId }` con el código HTTP correcto. Los errores inesperados responden 500 sin filtrar detalles internos, y el `requestId` permite encontrarlos en los logs.
+
+**GitHub** (`services/github/githubClient.js`): todos los pedidos pasan por `githubGet`, que:
+- corta a los **8 segundos** → 504;
+- detecta la **cuota agotada** (GitHub responde 403 con `x-ratelimit-remaining: 0`, no 429) e informa a qué hora se renueva → 503;
+- distingue el **límite secundario** y pide esperar unos segundos;
+- traduce repo inexistente o privado → 404, e issues desactivados (410) → 404;
+- **valida la respuesta con Zod**: si GitHub devuelve un formato inesperado → 502.
+
+No hay reintentos automáticos a propósito: simplifica el código y evita gastar cuota. El usuario reintenta desde la interfaz.
+
+**OpenAI** (`services/llm/openAiError.js`): clave inválida, cuenta sin crédito, demasiadas consultas y timeout (30 s) se traducen a mensajes claros. Los dos mensajes se guardan **recién cuando la respuesta está lista**, así nunca queda una pregunta sin contestar en el historial.
+
+**Herramientas de la IA:**
+- Los argumentos que manda la IA se **validan con Zod** antes de llamar a GitHub (por ejemplo, `limit` de 1 a 20).
+- Si una herramienta falla (issue inexistente, un PR pedido como issue, cuota agotada), el error **vuelve a la IA** para que se lo explique al usuario, sin cortar el chat.
+- **Máximo 4 vueltas** por mensaje: en la última se fuerza `tool_choice: "none"`, así nunca queda en un bucle.
+
+**Edge cases resueltos:**
+- El endpoint `/issues` de GitHub también devuelve PRs: se filtran y se piden de más para completar el `limit`.
+- `open_issues_count` suma issues y PRs: se cuentan los PRs aparte y se restan. Si esa búsqueda falla, el repo se muestra igual.
+- Descripciones larguísimas: se recortan a 2.000 caracteres para no gastar tokens.
+- Repos con formato inválido o URLs completas: el cliente acepta `owner/repo` y `https://github.com/owner/repo` y rechaza el resto con un mensaje claro.
+- Variables de entorno: se validan al arrancar, y si falta una el error dice cuál.
+
+**Rate limiting.** En Vercel cada request puede caer en una instancia distinta, así que el contador se comparte en **Upstash Redis** (ventana deslizante). Hay un límite general (300/min por IP) y uno para el chat (10/min), que es el que gasta tokens. Si Redis falla, el request se permite y se registra: se prioriza que el chat siga andando.
+
+**Seguridad.** RLS activado en Supabase sin políticas públicas (solo accede el server), consultas con parámetros (`$1`, `$2`) contra inyección SQL, `helmet`, CORS limitado al dominio del cliente y headers sensibles ocultos en los logs.
+
+### ¿Qué estrategia se usa para estructurar los prompts?
+
+Los prompts están separados del código en `server/src/services/llm/prompts/`.
+
+**Prompt del chat** (`chatPrompt.js`):
+- **Contexto real**: recibe los datos actuales del repo (nombre, estrellas, cantidad de issues y PRs).
+- **Reglas explícitas**: responder en español, no inventar datos, usar las herramientas en vez de responder de memoria y citar los números de issue.
+- **Memoria**: se mandan los últimos mensajes de la conversación para que la IA recuerde la charla.
+- **La IA decide, el código controla**: no hay `if` por palabras clave. La IA elige las herramientas, pero el código valida sus argumentos y limita las vueltas.
+
+**Prompt de clasificación** (`classifyPrompt.js`):
+1. **Criterio explícito**: qué cuenta como prioridad alta, media y baja.
+2. **Few-shot**: ejemplos resueltos (un bug de regresión, una pregunta, un pedido de feature y un error de documentación), para que la IA clasifique igual en cualquier repositorio.
+3. **Structured outputs**: la respuesta se pide con un JSON Schema generado desde el schema de Zod, con `temperature: 0` para que la misma entrada dé el mismo resultado.
+4. **Validación después del LLM**: la respuesta se valida con Zod igual, se descartan números de issue inventados, la confianza se acota entre 0 y 1 y se dejan como máximo 5 etiquetas.
+5. **Caché**: si el `updated_at` del issue no cambió, se reutiliza la clasificación sin llamar a la IA.
+
+---
+
+## Limitaciones conocidas
+
+- **El historial depende del navegador**: sin login, cada navegador tiene un ID anónimo en `localStorage`. Si se borran los datos del navegador o se cambia de dispositivo, se pierde el historial.
+- **Solo repositorios públicos**: el token de GitHub es de solo lectura y no accede a repos privados.
+- **Se analizan los issues más recientes**, no todo el repositorio: un límite pensado para cuidar tokens y la cuota de GitHub.
+- **Cuota compartida de GitHub**: todos los usuarios usan el mismo token (5.000 requests por hora).
+- **Sin streaming**: la respuesta aparece completa cuando termina, no palabra por palabra.
+- **La clasificación es una sugerencia**: la IA puede equivocarse; por eso se muestra el motivo y la confianza de cada decisión.
+- **Solo en español.**
+
+## Mejoras futuras
+
+- **Login con GitHub** (Supabase Auth): historial entre dispositivos, repos privados y cuota de GitHub por usuario.
+- **Streaming** de las respuestas para ver el texto mientras se genera.
+- **Acciones sobre GitHub**: aplicar las etiquetas sugeridas o comentar en el issue desde el chat, con confirmación del usuario.
+- **Análisis de PRs más profundo**: leer el diff y resumir los cambios.
+- **Usar el feedback** 👍/👎 para medir la calidad y ajustar los prompts.
+- **Más idiomas.**
+- **Menos tokens por mensaje**: resumir el historial largo en vez de mandarlo completo.
+
+---
+
+## Arquitectura
+
+```
+Navegador ──HTTP──▶ Cliente (Next.js, Vercel)
+                         │  fetch + X-Client-Id
+                         ▼
+                    Servidor (Express, Vercel) ──▶ GitHub REST API
+                         │                    ──▶ OpenAI
+                         │                    ──▶ Upstash Redis (rate limit)
+                         ▼
+                    Supabase (Postgres)
+```
 
 - `client/`: Next.js 16 + React 19 + Tailwind 4 (TypeScript)
-- `server/`: Node + Express 5 en ESM (API, LLM, tools, base de datos)
-
-## Estructura
+- `server/`: Node + Express 5 en ESM (API, LLM, herramientas, base de datos)
 
 ```
-package.json        scripts para levantar cliente y servidor juntos
-
 client/src/
-  app/
-    page.tsx                     inicio: elegir repositorio
-    repos/[owner]/[repo]/        chat de un repositorio
+  app/                      páginas: inicio y chat de cada repo (repos/[owner]/[repo])
   components/
-    ui/             piezas genéricas: Button, Card, Badge, Logo, ThemeToggle
-    layout/         AppShell (sidebar + menú móvil), Sidebar, RepoList, TopBar
-    home/           formulario de repositorio y video demo
-    chat/           vista del chat, mensajes, estados (carga/error), input, feedback
-    triage/         resultado del análisis: tabla/tarjetas de issues, badges, RepoCard
-    debug/          panel de debug (lateral en desktop, hoja inferior en celular)
-  contexts/         ShellContext (abrir el menú móvil desde cualquier TopBar)
-  data/             datos de ejemplo mientras no hay conexión con el server
-  hooks/            useTheme (claro/oscuro)
-  utils/            funciones puras: cn, formato de números, parseRepo, script del tema
-  types/            tipos compartidos (chat, repo, triage)
+    ui/                     piezas genéricas: Button, Card, Badge, Logo, ThemeToggle
+    layout/                 AppShell, Sidebar, TopBar, menú móvil
+    home/                   landing: formulario del repo, demo, comparación
+    chat/                   mensajes, fuentes, input, feedback, estados de carga y error
+    triage/                 tabla de clasificación, tarjeta del repo
+    debug/                  panel de debug (lateral en escritorio, hoja inferior en celular)
+  contexts/                 conversaciones compartidas entre la barra y el chat
+  hooks/                    useRepo, useChat, useTheme
+  utils/                    apiFetch, parseRepo, formato de números y fechas
+  types/                    tipos compartidos
+  tests/                    tests de Vitest
 
 server/
-  index.js          levanta el servidor (y exporta la app para Vercel)
+  index.js                  levanta el server (y exporta la app para Vercel)
   src/
-    app.js          configuración de Express (middlewares + rutas)
-    config/
-      env.js        variables de entorno validadas con Zod
-      logger.js     logger estructurado (pino)
-      redis.js      cliente de Upstash Redis (opcional)
-    routes/         definición de endpoints (/api/...)
-    controllers/    reciben el request y arman la respuesta
+    app.js                  Express: middlewares y rutas
+    config/                 env (validado con Zod), logger, openai, database, redis
+    routes/                 endpoints /api/...
+    controllers/            reciben el request y arman la respuesta
     services/
-      database/     una función por archivo con las consultas SQL (pg)
-      llm/          integración con OpenAI y prompts
-      tools/        tools que el LLM puede llamar
-      github/       cliente de GitHub: githubClient + una función por archivo (fetchRepo, fetchIssues…)
-    schemas/        esquemas Zod (requests, respuestas de GitHub y outputs del LLM)
-    middleware/
-      httpLogger.js       log por request + X-Request-Id
-      handleRateLimit.js  rate limit (Upstash o memoria)
-      errorHandler.js     respuesta de error centralizada
-      notFound.js         404
-    database/       schema.sql (tablas de Supabase)
-    utils/
-      AppError.js          error con código HTTP
+      github/               githubClient + una función por archivo
+      llm/                  generateReply, classifyIssues, prompts/, tools/
+      database/             una consulta SQL por archivo
+    schemas/                esquemas Zod: requests, GitHub, clasificación, herramientas
+    middleware/             logs, rate limit, errores, 404
+    database/schema.sql     tablas de Supabase
+  tests/                    tests de Vitest
 ```
+
+---
 
 ## Correr en local
 
@@ -65,14 +288,16 @@ cp client/.env.example client/.env.local
 # 2. Dependencias (raíz, server y client)
 npm run install:all
 
-# 3. Levantar todo
+# 3. Base de datos: ejecutar server/src/database/schema.sql en el SQL Editor de Supabase
+
+# 4. Levantar todo
 npm run dev
 ```
 
 - Cliente: http://localhost:3000
 - Servidor: http://localhost:4000/api/health
 
-También se pueden levantar por separado con `npm run dev:server` y `npm run dev:client`.
+También se pueden levantar por separado con `npm run dev:server` y `npm run dev:client`. Para probar la conexión con la base: `npm run db:check --prefix server`.
 
 ## Variables de entorno
 
@@ -80,37 +305,35 @@ También se pueden levantar por separado con `npm run dev:server` y `npm run dev
 
 | Variable | Obligatoria | Descripción |
 |---|---|---|
-| `NODE_ENV` | No | `development` (default), `production` o `test` |
-| `PORT` | No | Puerto del server (default `4000`) |
-| `CLIENT_URL` | No | Origen permitido por CORS (default `http://localhost:3000`) |
-| `LOG_LEVEL` | No | Nivel de log (default `info`) |
-| `GITHUB_TOKEN` | Recomendada | Token de GitHub de solo lectura. Sin token: 60 requests/hora; con token: 5.000 |
-| `GITHUB_API_URL` | No | Base de la API de GitHub (default `https://api.github.com`). Útil para tests |
 | `OPENAI_API_KEY` | Sí | API key de OpenAI |
-| `OPENAI_MODEL` | No | Modelo de OpenAI. Por defecto `gpt-4o-mini` |
-| `DATABASE_URL` | Sí | Conexión a Postgres de Supabase. Usar la URL del **Transaction pooler** (puerto 6543): Supabase → Connect → Transaction pooler |
+| `DATABASE_URL` | Sí | Postgres de Supabase. Usar la URL del **Transaction pooler** (puerto 6543): Supabase → Connect → Transaction pooler |
+| `GITHUB_TOKEN` | Recomendada | Token de GitHub de solo lectura. Sin token: 60 requests/hora; con token: 5.000 |
+| `CLIENT_URL` | En producción | Dominio del cliente permitido por CORS (default `http://localhost:3000`) |
 | `UPSTASH_REDIS_REST_URL` | En producción | Redis para el rate limit compartido |
 | `UPSTASH_REDIS_REST_TOKEN` | En producción | Token de Upstash |
-
-Si una variable obligatoria falta o es inválida, el server no arranca y muestra cuál es.
+| `OPENAI_MODEL` | No | Modelo de OpenAI (default `gpt-4o-mini`) |
+| `NODE_ENV` | No | `development` en local. **No definirla en Vercel**: Vercel ya usa `production` |
+| `PORT` | No | Puerto del server (default `4000`) |
+| `LOG_LEVEL` | No | Nivel de log (default `info`) |
+| `GITHUB_API_URL` | No | Base de la API de GitHub (default `https://api.github.com`). Útil para tests |
 
 ### client/.env.local
 
 | Variable | Descripción |
 |---|---|
-| `NEXT_PUBLIC_API_URL` | URL del server (default local `http://localhost:4000`) |
+| `NEXT_PUBLIC_API_URL` | URL del server (en local `http://localhost:4000`) |
 
 ## API del servidor
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/api/health` | Estado del servidor (para monitoreo) |
-| GET | `/api/github/repos/:owner/:repo` | Datos del repositorio: estrellas, issues y PRs abiertos, lenguaje |
-| GET | `/api/github/repos/:owner/:repo/issues?state=open&limit=10` | Issues (sin pull requests). `limit` de 1 a 30 |
+| GET | `/api/health` | Estado del servidor |
+| GET | `/api/github/repos/:owner/:repo` | Datos del repo: estrellas, issues y PRs abiertos, lenguaje |
+| GET | `/api/github/repos/:owner/:repo/issues?state=open&limit=10` | Issues (sin PRs). `limit` de 1 a 30 |
 | GET | `/api/github/repos/:owner/:repo/pulls?state=open&limit=10` | Pull requests |
 | GET | `/api/github/rate-limit` | Cuota restante de la API de GitHub |
 | GET | `/api/chat/:owner/:repo` | Historial del chat de ese repo en este navegador (requiere `X-Client-Id`) |
-| POST | `/api/chat/:owner/:repo` | Manda un mensaje: body `{ "message": "..." }`. Responde OpenAI y se guardan los dos mensajes. Máx. 10 por minuto |
+| POST | `/api/chat/:owner/:repo` | Manda un mensaje: body `{ "message": "..." }`. Máx. 10 por minuto |
 | GET | `/api/conversations` | Repos analizados por este navegador (requiere `X-Client-Id`) |
 | PUT | `/api/messages/:id/feedback` | Guarda 👍/👎: body `{ "value": "up" \| "down" \| null }` |
 
@@ -131,100 +354,9 @@ Los tests **no llaman a GitHub, OpenAI ni Supabase**: esas llamadas se reemplaza
 | Archivo | Qué prueba |
 |---|---|
 | `server/tests/schemas/schemas.test.js` | Validación de lo que entra: mensaje del chat, owner/repo, voto y argumentos de las herramientas |
-| `server/tests/github/githubClient.test.js` | Cada error de GitHub (404, cuota agotada con hora de renovación, límite secundario, 5xx, timeout, sin conexión, formato inesperado) |
-| `server/tests/llm/tools.test.js` | Las herramientas de la IA: argumentos inválidos, herramienta inexistente, errores que vuelven a la IA sin cortar el chat |
-| `server/tests/llm/classifyIssues.test.js` | La clasificación: caché, JSON estructurado con few-shot, reglas después de la IA, orden, destacado y JSON inválido |
+| `server/tests/github/githubClient.test.js` | Cada error de GitHub: 404, cuota agotada con hora de renovación, límite secundario, 5xx, timeout, sin conexión, formato inesperado |
+| `server/tests/llm/tools.test.js` | Herramientas de la IA: argumentos inválidos, herramienta inexistente, errores que vuelven a la IA sin cortar el chat |
+| `server/tests/llm/classifyIssues.test.js` | Clasificación: caché, JSON estructurado con few-shot, reglas después de la IA, orden, destacado y JSON inválido |
 | `client/tests/utils/github.test.ts` | `parseRepo`: formatos de repo y URL aceptados y rechazados |
 | `client/tests/utils/format.test.ts` | Números, duraciones y fechas relativas ("hace 3 horas") |
 | `client/tests/utils/apiFetch.test.ts` | Pedidos al server: ID anónimo del navegador, errores de la API y server apagado |
-
-## Decisiones técnicas
-
-### Cliente y servidor separados
-El server concentra todo lo sensible (API keys, LLM, base de datos). El cliente solo habla con el server por HTTP. Cada uno se despliega como un proyecto independiente en Vercel.
-
-### Rate limiting
-En Vercel cada request puede ejecutarse en una instancia distinta, así que un contador en memoria no limita de verdad. Por eso:
-
-- **Con Upstash configurado**: contador compartido en Redis con ventana deslizante (`@upstash/ratelimit`).
-- **Sin Upstash** (desarrollo local): contador en memoria con `express-rate-limit`, y un warning al arrancar.
-- **Si Redis falla**: el request se permite (fail-open) y se loguea. Se prioriza la disponibilidad del chat sobre el límite.
-
-Hay dos limiters: uno general (300 req/min por IP, holgado porque abrir un repo ya hace varios pedidos) y otro para el endpoint del chat (10 req/min por IP), que es el que consume tokens del LLM.
-
-### Logging y trazabilidad
-Logs estructurados con `pino`: JSON en producción y formato legible en desarrollo. Cada request recibe un `X-Request-Id` (o reutiliza el que manda el cliente). Ese id se devuelve en el header y en las respuestas de error, así que un error que ve el usuario se puede encontrar en los logs. Los headers sensibles se ocultan.
-
-### Chat con IA (OpenAI)
-Cada mensaje pasa por `POST /api/chat/:owner/:repo`:
-
-1. Se consultan los **datos actuales del repo** en GitHub. Si el repo no existe, se corta acá.
-2. Se busca (o crea) la conversación de este navegador y se traen los **mensajes anteriores** (los últimos 20), para que el bot recuerde la charla.
-3. Se llama a OpenAI con un *system prompt* que le da los datos generales del repo, las **herramientas** disponibles y reglas claras: responder en español, no inventar datos y usar las herramientas en vez de responder de memoria.
-4. Si la IA pide herramientas, se ejecutan y se le devuelven los resultados; se repite hasta que responde con texto (ver abajo).
-5. Recién con la respuesta lista se **guardan los dos mensajes**, la respuesta con sus fuentes. Si OpenAI falla, no queda un mensaje sin contestar en el historial.
-
-- **Modelo**: `gpt-4o-mini` por defecto (barato y rápido), configurable con `OPENAI_MODEL`.
-- **Errores claros**: clave inválida, cuenta sin crédito, demasiadas consultas o timeout (30 s) se traducen a mensajes para el usuario, que puede reintentar desde el chat.
-- **Rate limit propio**: 10 mensajes por minuto, porque cada mensaje gasta tokens.
-
-### Herramientas (tool calling)
-La IA decide qué consultar según la pregunta, con *function calling* nativo de OpenAI (`services/llm/tools/`, un archivo por herramienta):
-
-| Herramienta | Cuándo la usa | Qué hace |
-|---|---|---|
-| `list_issues` | Preguntas sobre bugs, pedidos o problemas | Issues recientes (sin PRs) con etiquetas y el comienzo de la descripción |
-| `list_pull_requests` | Preguntas sobre PRs | PRs recientes con estado (abierto, cerrado, mergeado) y si es borrador |
-| `get_issue` | Preguntas por un issue puntual (`#123`) | El issue completo, con su descripción |
-| `classify_issues` | Pedidos de clasificar, priorizar o "qué atiendo primero" | Clasifica los issues abiertos (ver abajo) y los muestra en una tabla |
-
-- **La IA elige, el código controla**: no hay `if` que decidan por palabras clave. Pero los argumentos que manda la IA se **validan con Zod** (por ejemplo, `limit` de 1 a 20) antes de llamar a GitHub.
-- **Los errores no cortan el chat**: si una herramienta falla (issue inexistente, cuota agotada, argumentos inválidos), se le devuelve el error a la IA para que se lo explique al usuario.
-- **Máximo 4 vueltas** por mensaje: en la última se le prohíbe pedir herramientas (`tool_choice: "none"`), así nunca queda en un bucle.
-- **Fuentes**: cada herramienta usada se guarda como fuente y se muestra debajo de la respuesta, con link a GitHub. Los `#123` del texto también son links.
-- **Panel de debug**: muestra qué herramientas eligió la IA, con qué argumentos, cuánto tardó cada una, cuántas vueltas hubo con el modelo y los tokens de todas las vueltas.
-
-### Clasificación de issues (JSON estructurado)
-La herramienta `classify_issues` (`services/llm/classifyIssues.js`) devuelve, para cada issue: tipo (`bug`, `feature`, `docs`, `question`), prioridad (`high`, `medium`, `low`), área, motivo, confianza (0 a 1) y etiquetas sugeridas.
-
-1. **Caché**: antes de llamar a OpenAI se buscan en `issue_classifications` los issues ya clasificados. Si su `updated_at` en GitHub no cambió, se reutilizan: no se gastan tokens ni se cambia el resultado.
-2. **Structured outputs**: a OpenAI se le pide la respuesta con un JSON Schema generado desde el schema de Zod (`schemas/classification.js`), con `temperature: 0` para que la misma entrada dé el mismo resultado.
-3. **Few-shot**: el prompt incluye 2 ejemplos resueltos (un bug de regresión, una pregunta, un pedido de feature y un error de documentación), con el criterio de prioridad explicado. Así la IA clasifica igual en todos los repositorios.
-4. **Validación con Zod**: la respuesta se valida aunque OpenAI respete el formato. Si no cumple, se devuelve un error claro y no se guarda nada.
-5. **Lógica de negocio después del LLM**: solo se aceptan los issues que se mandaron (se descartan números inventados), la confianza se acota entre 0 y 1, el área y el motivo se recortan y se dejan como máximo 5 etiquetas.
-6. Se guarda en Supabase, se ordena por prioridad y se destaca el issue de prioridad alta con más confianza.
-
-En el chat se ve como tabla, con el motivo de cada issue y un botón **Copiar JSON** con el resultado estructurado. El panel de debug muestra si salió de la caché y suma los tokens de la clasificación.
-
-### Persistencia (Supabase)
-El esquema está en `server/src/database/schema.sql` (se aplica desde el SQL Editor de Supabase). Hay 4 tablas: `conversations`, `messages`, `issue_classifications` y `feedback`.
-
-- **Sin login**: cada navegador genera un UUID, lo guarda en `localStorage` y lo manda en el header `X-Client-Id`. El server valida el formato y filtra todo por ese ID, así cada persona ve solo su historial. *Limitación*: si se borran los datos del navegador se pierde el historial. *Mejora futura*: login con GitHub usando Supabase Auth.
-- **Acceso con SQL (`pg`)**: las consultas están escritas en SQL plano, una función por archivo en `services/database/`. Se eligió SQL sobre el cliente JS de Supabase porque es más legible (sobre todo con joins) y los errores se lanzan solos, sin revisar `{ data, error }` en cada consulta.
-- **Conexiones en serverless**: en Vercel cada instancia abre sus propias conexiones, por eso se usa el *pooler* de Supabase (puerto 6543) y un pool chico (`max: 5`).
-- **Seguridad**: RLS activado y sin políticas públicas, así nadie accede desde el navegador; solo el server, con la conexión directa. Las consultas usan parámetros (`$1`, `$2`), nunca texto concatenado, para evitar inyección SQL.
-- **Caché de clasificaciones**: la clasificación de cada issue se guarda junto con su `updated_at` de GitHub. Si el issue no cambió, se reutiliza en vez de volver a llamar al LLM (ahorra tokens y tiempo).
-- **Errores**: si una consulta falla, `pg` lanza el error y llega al `errorHandler`, que responde 500 y lo registra en el log.
-- **Prueba de conexión**: `npm run db:check --prefix server` crea datos de prueba con las mismas funciones que usa la app, verifica que se lean bien y los borra.
-
-### Integración con GitHub
-Se eligió la API REST de GitHub porque es el centro del producto: el asistente analiza repositorios reales. Todos los pedidos pasan por una sola función, `githubGet` (`services/github/githubClient.js`), que:
-
-- corta el pedido a los **8 segundos** (timeout),
-- traduce cada código de error de GitHub a un **mensaje claro** para el usuario,
-- **valida la respuesta con Zod** antes de usarla.
-
-Cada respuesta se transforma a un formato propio, así el resto de la app no depende de la forma exacta de los datos de GitHub. No hay reintentos automáticos a propósito: simplifica el código y evita gastar cuota; el usuario puede reintentar desde la interfaz.
-
-- **Issues vs. pull requests**: el endpoint `/issues` de GitHub también devuelve PRs. Se filtran por el campo `pull_request`, y se piden de más para completar el `limit`.
-- **Conteo de issues**: `open_issues_count` de GitHub suma issues y PRs. Se cuentan los PRs con la API de búsqueda y se restan. Si esa búsqueda falla (tiene su propio límite), el repo se devuelve igual con esos dos números en `null`.
-- **Rate limit de GitHub**: cuando se agota la cuota, GitHub responde **403** (no 429) con `x-ratelimit-remaining: 0`. Se detecta y se informa a qué hora se renueva. Si es el límite secundario (muchas consultas seguidas), se pide esperar unos segundos.
-- **Errores claros**: repo inexistente o privado → 404 con mensaje para el usuario; issues desactivados (410) → 404; formato inesperado → 502; timeout → 504; cuota agotada → 503.
-- **Cuerpo de los issues**: se recorta a 2.000 caracteres para no gastar tokens del LLM de más.
-- **Validación de parámetros**: `owner`, `repo`, `state` y `limit` se validan con Zod antes de llamar a GitHub, con las mismas reglas de nombres que usa GitHub.
-
-### Manejo de errores
-Express 5 reenvía los errores de handlers async al `errorHandler`, que los traduce a respuestas consistentes (`{ error, requestId }`). Cubre validación de Zod, JSON inválido, body demasiado grande, fallas de APIs externas y errores inesperados (500, sin filtrar detalles internos).
-
-### ESM
-El server usa módulos ES (`import`/`export`), igual que el cliente y que los SDKs actuales.
