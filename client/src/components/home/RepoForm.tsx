@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CircleAlert } from "lucide-react";
+import { ArrowRight, CircleAlert } from "lucide-react";
 import { Button, buttonStyles } from "@/components/ui/Button";
 import { cn } from "@/utils/cn";
 import { EXAMPLE_REPO } from "@/data/constants";
@@ -25,15 +25,15 @@ export function RepoForm() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3">
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-2">
         <label htmlFor="repo" className="text-[13px] font-medium">
-          Repositorio
+          Repositorio público
         </label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <div
             className={cn(
-              "flex h-12 items-center gap-1.5 sm:flex-1 rounded-xl border bg-surface px-3.5 focus-within:outline-2 focus-within:outline-accent",
+              "flex h-13 items-center gap-1.5 sm:flex-1 rounded-xl border bg-surface px-3.5 focus-within:outline-2 focus-within:outline-accent",
               error ? "border-error" : "border-control",
             )}
           >
@@ -53,13 +53,14 @@ export function RepoForm() {
               className="min-w-0 flex-1 bg-transparent font-mono outline-none placeholder:text-muted"
             />
           </div>
-          <Button type="submit" variant="primary" size="lg" className="rounded-xl">
-            Analizar
+          <Button type="submit" variant="primary" size="lg" className="h-13 rounded-xl px-6 text-[15px]">
+            Analizar gratis
+            <ArrowRight className="size-4" aria-hidden="true" />
           </Button>
         </div>
         <p id="repo-help" className={cn("flex items-center gap-1.5 text-xs", error ? "text-error" : "text-muted")} aria-live="polite">
           {error && <CircleAlert className="size-3.5 shrink-0" />}
-          {error ?? "También podés pegar la URL completa del repositorio."}
+          {error ?? "También podés pegar la URL completa."}
         </p>
       </form>
 
