@@ -39,9 +39,9 @@ export function ChatComposer({ onSend, disabled, placeholder = "Pregunt√° algo‚Ä
     <div className="shrink-0 border-t border-line bg-surface px-3 pb-4 pt-2.5 md:border-0 md:bg-transparent md:px-7 md:pb-6">
       <div className="mx-auto flex max-w-3xl flex-col gap-2.5">
         {suggestions.length > 0 && (
-          <div className="no-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 md:mx-0 md:flex-wrap md:px-0">
+          <div className="no-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 md:mx-0 md:px-0">
             {suggestions.map((s) => (
-              <Button key={s} variant="chip" size="sm" disabled={disabled} onClick={() => send(s)}>
+              <Button key={s} variant="chip" size="sm" disabled={disabled} onClick={() => send(s)} className="shrink-0 whitespace-nowrap">
                 {s}
               </Button>
             ))}

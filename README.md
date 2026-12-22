@@ -147,19 +147,32 @@ Cada mensaje pasa por `POST /api/chat/:owner/:repo`:
 - **Rate limit propio**: 10 mensajes por minuto, porque cada mensaje gasta tokens.
 
 ### Herramientas (tool calling)
-La IA decide qué consultar según la pregunta, con *function calling* nativo de OpenAI (`services/llm/tools.js`):
+La IA decide qué consultar según la pregunta, con *function calling* nativo de OpenAI (`services/llm/tools/`, un archivo por herramienta):
 
 | Herramienta | Cuándo la usa | Qué hace |
 |---|---|---|
 | `list_issues` | Preguntas sobre bugs, pedidos o problemas | Issues recientes (sin PRs) con etiquetas y el comienzo de la descripción |
 | `list_pull_requests` | Preguntas sobre PRs | PRs recientes con estado (abierto, cerrado, mergeado) y si es borrador |
 | `get_issue` | Preguntas por un issue puntual (`#123`) | El issue completo, con su descripción |
+| `classify_issues` | Pedidos de clasificar, priorizar o "qué atiendo primero" | Clasifica los issues abiertos (ver abajo) y los muestra en una tabla |
 
 - **La IA elige, el código controla**: no hay `if` que decidan por palabras clave. Pero los argumentos que manda la IA se **validan con Zod** (por ejemplo, `limit` de 1 a 20) antes de llamar a GitHub.
 - **Los errores no cortan el chat**: si una herramienta falla (issue inexistente, cuota agotada, argumentos inválidos), se le devuelve el error a la IA para que se lo explique al usuario.
 - **Máximo 4 vueltas** por mensaje: en la última se le prohíbe pedir herramientas (`tool_choice: "none"`), así nunca queda en un bucle.
 - **Fuentes**: cada herramienta usada se guarda como fuente y se muestra debajo de la respuesta, con link a GitHub. Los `#123` del texto también son links.
 - **Panel de debug**: muestra qué herramientas eligió la IA, con qué argumentos, cuánto tardó cada una, cuántas vueltas hubo con el modelo y los tokens de todas las vueltas.
+
+### Clasificación de issues (JSON estructurado)
+La herramienta `classify_issues` (`services/llm/classifyIssues.js`) devuelve, para cada issue: tipo (`bug`, `feature`, `docs`, `question`), prioridad (`high`, `medium`, `low`), área, motivo, confianza (0 a 1) y etiquetas sugeridas.
+
+1. **Caché**: antes de llamar a OpenAI se buscan en `issue_classifications` los issues ya clasificados. Si su `updated_at` en GitHub no cambió, se reutilizan: no se gastan tokens ni se cambia el resultado.
+2. **Structured outputs**: a OpenAI se le pide la respuesta con un JSON Schema generado desde el schema de Zod (`schemas/classification.js`), con `temperature: 0` para que la misma entrada dé el mismo resultado.
+3. **Few-shot**: el prompt incluye 2 ejemplos resueltos (un bug de regresión, una pregunta, un pedido de feature y un error de documentación), con el criterio de prioridad explicado. Así la IA clasifica igual en todos los repositorios.
+4. **Validación con Zod**: la respuesta se valida aunque OpenAI respete el formato. Si no cumple, se devuelve un error claro y no se guarda nada.
+5. **Lógica de negocio después del LLM**: solo se aceptan los issues que se mandaron (se descartan números inventados), la confianza se acota entre 0 y 1, el área y el motivo se recortan y se dejan como máximo 5 etiquetas.
+6. Se guarda en Supabase, se ordena por prioridad y se destaca el issue de prioridad alta con más confianza.
+
+En el chat se ve como tabla, con el motivo de cada issue y un botón **Copiar JSON** con el resultado estructurado. El panel de debug muestra si salió de la caché y suma los tokens de la clasificación.
 
 ### Persistencia (Supabase)
 El esquema está en `server/src/database/schema.sql` (se aplica desde el SQL Editor de Supabase). Hay 4 tablas: `conversations`, `messages`, `issue_classifications` y `feedback`.

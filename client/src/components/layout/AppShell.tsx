@@ -20,7 +20,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <ConversationsProvider>
       <ShellContext.Provider value={{ openMenu }}>
-        <div className="flex h-dvh overflow-hidden">
+        {/* relative: los elementos absolutos (ej: textos sr-only) quedan adentro y no agrandan la página */}
+        <div className="relative flex h-dvh overflow-hidden">
           <aside className="hidden w-60 shrink-0 border-r border-line bg-side md:flex">
             <Sidebar />
           </aside>

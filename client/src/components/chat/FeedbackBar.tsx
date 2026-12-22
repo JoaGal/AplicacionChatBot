@@ -30,7 +30,7 @@ export function FeedbackBar({ source, feedback, onFeedback, json }: FeedbackBarP
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-      {source && <span className="font-mono">Fuente: {source}</span>}
+      {source && <span className="font-mono">{source}</span>}
       <div className="ml-auto flex items-center gap-1">
         {onFeedback && (
           <>

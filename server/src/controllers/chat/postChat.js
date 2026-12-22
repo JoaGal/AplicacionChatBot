@@ -29,7 +29,7 @@ const postChat = async (req, res) => {
   // Se guardan recién cuando hay respuesta: si OpenAI falla no queda un mensaje sin contestar
   const userMessage = await saveMessage(conversation.id, "user", [{ kind: "text", text: message }]);
   // La respuesta se guarda con sus fuentes (las herramientas que se usaron), para citarlas en el chat
-  const blocks = [{ kind: "text", text: reply.text }];
+  const blocks = [{ kind: "text", text: reply.text }, ...reply.blocks];
   if (reply.sources.length > 0) blocks.push({ kind: "sources", items: reply.sources });
   const assistantMessage = await saveMessage(conversation.id, "assistant", blocks);
 

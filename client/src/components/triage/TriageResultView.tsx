@@ -15,7 +15,7 @@ export function TriageResultView({ result }: { result: TriageResult }) {
 
   return (
     <div className="flex flex-col gap-3.5">
-      <p>{result.summary}</p>
+      {result.summary && <p>{result.summary}</p>}
 
       <div className="flex flex-wrap gap-2">
         {countByType(result).map(({ type, count }) => (

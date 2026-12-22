@@ -69,7 +69,7 @@ export function ChatView({ owner, repo }: ChatViewProps) {
           {
             kind: "repo",
             repo: repoData,
-            source: `GitHub REST API · GET /repos/${repoName}`,
+            source: `Fuente: GitHub REST API · GET /repos/${repoName}`,
           },
         ],
       }
@@ -127,7 +127,7 @@ export function ChatView({ owner, repo }: ChatViewProps) {
           </a>
         </TopBar>
 
-        <div className="flex-1 overflow-y-auto">
+        <div className="relative flex-1 overflow-y-auto">
           <div className="mx-auto flex max-w-3xl flex-col gap-7 px-4 py-6 md:px-7 md:py-8">
             <UserMessage text={`Analizá ${repoName}`} />
 

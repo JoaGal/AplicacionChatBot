@@ -38,6 +38,7 @@ export function IssueList({ issues }: { issues: TriagedIssue[] }) {
                 <th scope="row" className="px-3.5 py-3 text-left font-medium">
                   <span className="block">{issue.title}</span>
                   <span className="font-mono text-xs font-normal text-muted">#{issue.number}</span>
+                  <span className="mt-1 block text-xs font-normal text-ink-2">{issue.reason}</span>
                 </th>
                 <td className="px-3.5 py-3"><IssueTypeBadge type={issue.type} /></td>
                 <td className="px-3.5 py-3"><PriorityIndicator priority={issue.priority} /></td>
@@ -58,6 +59,7 @@ export function IssueList({ issues }: { issues: TriagedIssue[] }) {
               <span className="ml-auto font-mono text-muted">#{issue.number}</span>
             </div>
             <p className="font-medium">{issue.title}</p>
+            <p className="text-xs text-ink-2">{issue.reason}</p>
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted">{issue.area}</span>
               <IssueLink issue={issue} label="Ver issue" />
