@@ -116,6 +116,28 @@ Si una variable obligatoria falta o es inválida, el server no arranca y muestra
 
 Los errores siempre responden `{ error, requestId }` con el código HTTP correspondiente.
 
+## Tests
+
+Con **Vitest**, en una carpeta `tests/` en el server y otra en el cliente:
+
+```bash
+npm test                  # server y cliente
+npm test --prefix server  # solo el server
+npm test --prefix client  # solo el cliente
+```
+
+Los tests **no llaman a GitHub, OpenAI ni Supabase**: esas llamadas se reemplazan por respuestas falsas (*mocks*), así corren en un segundo y sin claves.
+
+| Archivo | Qué prueba |
+|---|---|
+| `server/tests/schemas/schemas.test.js` | Validación de lo que entra: mensaje del chat, owner/repo, voto y argumentos de las herramientas |
+| `server/tests/github/githubClient.test.js` | Cada error de GitHub (404, cuota agotada con hora de renovación, límite secundario, 5xx, timeout, sin conexión, formato inesperado) |
+| `server/tests/llm/tools.test.js` | Las herramientas de la IA: argumentos inválidos, herramienta inexistente, errores que vuelven a la IA sin cortar el chat |
+| `server/tests/llm/classifyIssues.test.js` | La clasificación: caché, JSON estructurado con few-shot, reglas después de la IA, orden, destacado y JSON inválido |
+| `client/tests/utils/github.test.ts` | `parseRepo`: formatos de repo y URL aceptados y rechazados |
+| `client/tests/utils/format.test.ts` | Números, duraciones y fechas relativas ("hace 3 horas") |
+| `client/tests/utils/apiFetch.test.ts` | Pedidos al server: ID anónimo del navegador, errores de la API y server apagado |
+
 ## Decisiones técnicas
 
 ### Cliente y servidor separados
@@ -128,7 +150,7 @@ En Vercel cada request puede ejecutarse en una instancia distinta, así que un c
 - **Sin Upstash** (desarrollo local): contador en memoria con `express-rate-limit`, y un warning al arrancar.
 - **Si Redis falla**: el request se permite (fail-open) y se loguea. Se prioriza la disponibilidad del chat sobre el límite.
 
-Hay dos limiters: uno general (60 req/min por IP) y otro para el endpoint del chat (10 req/min por IP), que es el que consume tokens del LLM.
+Hay dos limiters: uno general (300 req/min por IP, holgado porque abrir un repo ya hace varios pedidos) y otro para el endpoint del chat (10 req/min por IP), que es el que consume tokens del LLM.
 
 ### Logging y trazabilidad
 Logs estructurados con `pino`: JSON en producción y formato legible en desarrollo. Cada request recibe un `X-Request-Id` (o reutiliza el que manda el cliente). Ese id se devuelve en el header y en las respuestas de error, así que un error que ve el usuario se puede encontrar en los logs. Los headers sensibles se ocultan.
