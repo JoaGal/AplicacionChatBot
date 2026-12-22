@@ -51,8 +51,6 @@ server/
     database/       schema.sql (tablas de Supabase)
     utils/
       AppError.js          error con código HTTP
-      ExternalApiError.js  error tipado de APIs externas
-      fetchWithTimeout.js  fetch con timeout, reintentos y validación
 ```
 
 ## Correr en local
@@ -135,17 +133,6 @@ Hay dos limiters: uno general (60 req/min por IP) y otro para el endpoint del ch
 ### Logging y trazabilidad
 Logs estructurados con `pino`: JSON en producción y formato legible en desarrollo. Cada request recibe un `X-Request-Id` (o reutiliza el que manda el cliente). Ese id se devuelve en el header y en las respuestas de error, así que un error que ve el usuario se puede encontrar en los logs. Los headers sensibles se ocultan.
 
-### Llamadas a APIs externas
-Todas pasan por `fetchWithTimeout`:
-
-- **Timeout** de 5 s por intento.
-- **Reintentos** con backoff exponencial para timeouts, errores de red, 5xx y 429. En 429 respeta `Retry-After`.
-- **Solo GET/HEAD se reintentan** por defecto, para no duplicar operaciones.
-- **Validación** de la respuesta con un esquema Zod.
-- **Errores tipados** (`ExternalApiError` con `kind`: `TIMEOUT`, `NOT_FOUND`, `RATE_LIMITED`, etc.). Así una tool puede decidir qué hacer; por ejemplo, avisarle al LLM que una ciudad no existe en vez de cortar la conversación.
-
-El peor caso con los valores por defecto es de unos 10 s, por debajo del límite de duración de una función en Vercel.
-
 ### Persistencia (Supabase)
 El esquema está en `server/src/database/schema.sql` (se aplica desde el SQL Editor de Supabase). Hay 4 tablas: `conversations`, `messages`, `issue_classifications` y `feedback`.
 
@@ -158,11 +145,17 @@ El esquema está en `server/src/database/schema.sql` (se aplica desde el SQL Edi
 - **Prueba de conexión**: `npm run db:check --prefix server` crea datos de prueba con las mismas funciones que usa la app, verifica que se lean bien y los borra.
 
 ### Integración con GitHub
-Se eligió la API REST de GitHub porque es el centro del producto: el asistente analiza repositorios reales. Cada respuesta se valida con Zod y se transforma a un formato propio, así el resto de la app no depende de la forma exacta de los datos de GitHub.
+Se eligió la API REST de GitHub porque es el centro del producto: el asistente analiza repositorios reales. Todos los pedidos pasan por una sola función, `githubGet` (`services/github/githubClient.js`), que:
+
+- corta el pedido a los **8 segundos** (timeout),
+- traduce cada código de error de GitHub a un **mensaje claro** para el usuario,
+- **valida la respuesta con Zod** antes de usarla.
+
+Cada respuesta se transforma a un formato propio, así el resto de la app no depende de la forma exacta de los datos de GitHub. No hay reintentos automáticos a propósito: simplifica el código y evita gastar cuota; el usuario puede reintentar desde la interfaz.
 
 - **Issues vs. pull requests**: el endpoint `/issues` de GitHub también devuelve PRs. Se filtran por el campo `pull_request`, y se piden de más para completar el `limit`.
 - **Conteo de issues**: `open_issues_count` de GitHub suma issues y PRs. Se cuentan los PRs con la API de búsqueda y se restan. Si esa búsqueda falla (tiene su propio límite), el repo se devuelve igual con esos dos números en `null`.
-- **Rate limit de GitHub**: cuando se agota la cuota, GitHub responde **403** (no 429) con `x-ratelimit-remaining: 0`. Se detecta, no se reintenta (la cuota se renueva recién a la hora indicada) y se informa a qué hora se renueva. El límite secundario (`Retry-After`) sí se reintenta si la espera es corta.
+- **Rate limit de GitHub**: cuando se agota la cuota, GitHub responde **403** (no 429) con `x-ratelimit-remaining: 0`. Se detecta y se informa a qué hora se renueva. Si es el límite secundario (muchas consultas seguidas), se pide esperar unos segundos.
 - **Errores claros**: repo inexistente o privado → 404 con mensaje para el usuario; issues desactivados (410) → 404; formato inesperado → 502; timeout → 504; cuota agotada → 503.
 - **Cuerpo de los issues**: se recorta a 2.000 caracteres para no gastar tokens del LLM de más.
 - **Validación de parámetros**: `owner`, `repo`, `state` y `limit` se validan con Zod antes de llamar a GitHub, con las mismas reglas de nombres que usa GitHub.

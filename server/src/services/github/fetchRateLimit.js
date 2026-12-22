@@ -6,6 +6,6 @@ const toQuota = (r) => ({ limit: r.limit, remaining: r.remaining, resetAt: new D
 
 /** Cuántas consultas a GitHub quedan. Consultar /rate_limit no gasta cuota */
 export async function fetchRateLimit() {
-  const { resources } = await githubGet("/rate_limit", { schema: rateLimitSchema });
+  const { resources } = await githubGet("/rate_limit", rateLimitSchema);
   return { authenticated: Boolean(env.GITHUB_TOKEN), core: toQuota(resources.core), search: toQuota(resources.search) };
 }

@@ -1,6 +1,6 @@
 import logger from "../../config/logger.js";
 import { repoSchema, searchCountSchema } from "../../schemas/github.js";
-import { githubGet, repoPath, toRepoError } from "./githubClient.js";
+import { githubGet, repoPath } from "./githubClient.js";
 
 /** Datos del repositorio, con issues y PRs abiertos contados por separado */
 export async function fetchRepo(owner, repo) {
@@ -9,11 +9,11 @@ export async function fetchRepo(owner, repo) {
   // GitHub suma issues + PRs en `open_issues_count`: los PRs se cuentan aparte con la búsqueda.
   // Si la búsqueda falla (tiene su propio límite), el repo se devuelve igual.
   const [repoResult, prResult] = await Promise.allSettled([
-    githubGet(repoPath(owner, repo), { schema: repoSchema }),
-    githubGet("/search/issues", { schema: searchCountSchema, query: { q: `repo:${fullName} is:pr is:open`, per_page: 1 } }),
+    githubGet(repoPath(owner, repo), repoSchema),
+    githubGet("/search/issues", searchCountSchema, { q: `repo:${fullName} is:pr is:open`, per_page: 1 }),
   ]);
 
-  if (repoResult.status === "rejected") throw toRepoError(repoResult.reason, fullName);
+  if (repoResult.status === "rejected") throw repoResult.reason;
   if (prResult.status === "rejected") logger.warn({ reason: prResult.reason?.message }, "No se pudo contar los PRs abiertos");
 
   const data = repoResult.value;

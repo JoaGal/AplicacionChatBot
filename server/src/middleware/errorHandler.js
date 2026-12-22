@@ -1,6 +1,5 @@
 import { ZodError } from "zod";
 import AppError from "../utils/AppError.js";
-import ExternalApiError from "../utils/ExternalApiError.js";
 
 // Express 5 reenvía acá los errores de handlers async sin necesidad de try/catch.
 // eslint-disable-next-line no-unused-vars
@@ -19,15 +18,9 @@ const errorHandler = (err, req, res, next) => {
     return res.status(413).json({ error: "El body es demasiado grande", requestId });
   }
 
-  if (err instanceof ExternalApiError) {
-    // Falla esperada de un servicio externo: se loguea resumida, sin stack
-    req.log.warn({ service: err.service, kind: err.kind, upstreamStatus: err.upstreamStatus, reason: err.message }, "Falla de API externa");
-    return res.status(err.statusCode).json({ error: err.message, requestId });
-  }
-
   if (err instanceof AppError) {
-    // Los 5xx (ej: falla de la base de datos) se registran con la causa original
-    if (err.statusCode >= 500) req.log.error({ reason: err.message, cause: err.cause?.message ?? err.cause }, "Error del servidor");
+    // Los 5xx (ej: GitHub o la base de datos fallaron) se registran con la causa original
+    if (err.statusCode >= 500) req.log.warn({ reason: err.message, cause: err.cause?.message ?? err.cause }, "Error del servidor");
     return res.status(err.statusCode).json({ error: err.message, requestId });
   }
 
