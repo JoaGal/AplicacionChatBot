@@ -4,7 +4,7 @@ import type { DebugInfo } from "@/types/chat";
 import { DebugPanel } from "./DebugPanel";
 
 // Versión móvil: hoja que sube desde abajo
-export function DebugSheet({ info, onClose }: { info: DebugInfo; onClose: () => void }) {
+export function DebugSheet({ info, onClose }: { info: DebugInfo | null; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-40 xl:hidden" role="dialog" aria-modal="true" aria-label="Panel de debug">
       <button type="button" aria-label="Cerrar panel de debug" onClick={onClose} className="absolute inset-0 bg-black/50" />

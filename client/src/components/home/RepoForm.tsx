@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { CircleAlert } from "lucide-react";
 import { Button, buttonStyles } from "@/components/ui/Button";
 import { cn } from "@/utils/cn";
-import { EXAMPLE_REPO } from "@/data/mock";
+import { EXAMPLE_REPO } from "@/data/constants";
 import { parseRepo, repoPath } from "@/utils/github";
 
 export function RepoForm() {

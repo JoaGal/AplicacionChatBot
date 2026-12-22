@@ -12,7 +12,16 @@ function Row({ label, children, strong }: { label: string; children: ReactNode; 
   );
 }
 
-export function DebugPanel({ info }: { info: DebugInfo }) {
+export function DebugPanel({ info }: { info: DebugInfo | null }) {
+  if (!info) {
+    return (
+      <div className="flex flex-col gap-2 p-4.5 text-[13px]">
+        <h2 className="text-sm font-semibold">Debug</h2>
+        <p className="text-muted">Acá vas a ver qué herramientas usó la IA, cuántos tokens consumió y cuánto tardó cada respuesta.</p>
+      </div>
+    );
+  }
+
   const totalTokens = info.tokens.input + info.tokens.output;
   const inputPercent = Math.round((info.tokens.input / totalTokens) * 100);
 

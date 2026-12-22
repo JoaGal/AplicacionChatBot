@@ -8,7 +8,7 @@ async function RepoChat({ params }: { params: Params }) {
   const { owner, repo } = await params;
   const repoName = `${owner}/${repo}`;
   // key: reinicia el chat al cambiar de repositorio
-  return <ChatView key={repoName} repoName={repoName} />;
+  return <ChatView key={repoName} owner={owner} repo={repo} />;
 }
 
 export default function RepoPage({ params }: PageProps<"/repos/[owner]/[repo]">) {

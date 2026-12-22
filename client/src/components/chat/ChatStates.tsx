@@ -14,12 +14,12 @@ function SkeletonLines() {
   );
 }
 
-export function LoadingMessage() {
+export function LoadingMessage({ label = "Pensando la respuesta…" }: { label?: string }) {
   return (
     <AssistantRow>
       <div role="status" className="flex flex-col gap-3">
         <span className="sr-only">El asistente está respondiendo</span>
-        <ToolSteps steps={[{ id: "thinking", label: "Pensando la respuesta…", status: "running" }]} />
+        <ToolSteps steps={[{ id: "thinking", label, status: "running" }]} />
         <SkeletonLines />
       </div>
     </AssistantRow>
