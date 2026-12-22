@@ -11,7 +11,7 @@ const DEFAULT_CAPTION = "Así funciona: de un repositorio a issues clasificados 
 // Si se vuelve a grabar el video, hay que ajustar estos tiempos.
 const CAPTIONS = [
   { start: 0, text: "Entrás a GitHub Assistance y elegís un repositorio público." },
-  { start: 2.9, text: "Escribís el repositorio, por ejemplo facebook/react." },
+  { start: 2.9, text: "Escribís el repositorio, por ejemplo react/react." },
   { start: 4.9, text: "Tocás Analizar." },
   { start: 6.5, text: "El asistente consulta la API de GitHub y muestra el estado del repositorio." },
   { start: 8.8, text: "Trae los issues abiertos, los clasifica con IA y valida el resultado." },

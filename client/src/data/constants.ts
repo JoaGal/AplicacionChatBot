@@ -1,4 +1,4 @@
-export const EXAMPLE_REPO = "facebook/react";
+export const EXAMPLE_REPO = "react/react";
 
 // Preguntas sugeridas debajo del chat
 // Cada una lleva a la IA a usar una herramienta distinta (o ninguna)

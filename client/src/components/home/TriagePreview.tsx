@@ -50,7 +50,7 @@ export function TriagePreview() {
       <div className="flex items-center justify-between gap-3 border-b border-line-2 px-4 py-2.5">
         <div className="flex items-center gap-2">
           <LogoMark className="size-5" />
-          <span className="font-mono text-[13px] font-medium">facebook/react</span>
+          <span className="font-mono text-[13px] font-medium">react/react</span>
         </div>
         <span className="rounded-full border border-line px-2 text-[11px] text-muted">Ejemplo</span>
       </div>

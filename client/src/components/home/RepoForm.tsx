@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CircleAlert } from "lucide-react";
@@ -13,12 +13,13 @@ export function RepoForm() {
   const router = useRouter();
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     const repo = parseRepo(value);
     if (!repo) {
-      setError("Usá el formato owner/repo, por ejemplo facebook/react.");
+      setError(`Usá el formato owner/repo, por ejemplo ${EXAMPLE_REPO}.`);
       return;
     }
     router.push(repoPath(repo));
@@ -31,14 +32,20 @@ export function RepoForm() {
           Repositorio público
         </label>
         <div className="flex flex-col gap-2 sm:flex-row">
+          {/* Tocar cualquier parte de la caja pone el cursor en el input (github.com/ no se puede editar) */}
           <div
+            onClick={() => inputRef.current?.focus()}
             className={cn(
-              "flex h-13 items-center gap-1.5 sm:flex-1 rounded-xl border bg-surface px-3.5 focus-within:outline-2 focus-within:outline-accent",
+              "group flex h-13 cursor-text items-stretch overflow-hidden rounded-xl border bg-surface transition-colors sm:flex-1",
+              "hover:border-accent focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20",
               error ? "border-error" : "border-control",
             )}
           >
-            <span className="font-mono text-muted">github.com/</span>
+            <span aria-hidden="true" className="flex select-none items-center border-r border-line bg-subtle px-3 font-mono text-muted">
+              github.com/
+            </span>
             <input
+              ref={inputRef}
               id="repo"
               value={value}
               onChange={(e) => {
@@ -50,7 +57,7 @@ export function RepoForm() {
               spellCheck={false}
               aria-invalid={Boolean(error)}
               aria-describedby="repo-help"
-              className="min-w-0 flex-1 bg-transparent font-mono outline-none placeholder:text-muted"
+              className="min-w-0 flex-1 bg-transparent px-3 font-mono outline-none placeholder:text-muted group-hover:placeholder:text-ink-2"
             />
           </div>
           <Button type="submit" variant="primary" size="lg" className="h-13 rounded-xl px-6 text-[15px]">
