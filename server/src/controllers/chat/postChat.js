@@ -1,0 +1,40 @@
+import { getOrCreateConversation } from "../../services/database/getOrCreateConversation.js";
+import { listMessages } from "../../services/database/listMessages.js";
+import { saveMessage } from "../../services/database/saveMessage.js";
+import { fetchRepo } from "../../services/github/fetchRepo.js";
+import { generateReply } from "../../services/llm/generateReply.js";
+
+// El usuario manda un mensaje: se responde con OpenAI y se guardan los dos mensajes
+const postChat = async (req, res) => {
+  const { owner, repo } = req.valid.params;
+  const { message } = req.valid.body;
+
+  // Para el panel de debug: cuánto tarda cada paso
+  const startedAt = Date.now();
+  const steps = [];
+  const timed = async (name, promise) => {
+    const start = Date.now();
+    const result = await promise;
+    steps.push({ name, durationMs: Date.now() - start });
+    return result;
+  };
+
+  // Primero el repo: si no existe, falla acá y no se crea una conversación vacía
+  const repoData = await timed("GitHub: datos del repo", fetchRepo(owner, repo));
+  const conversation = await getOrCreateConversation(req.clientId, `${owner}/${repo}`.toLowerCase());
+  const { messages: history } = await timed("Base de datos: historial", listMessages(req.clientId, conversation.id));
+
+  const reply = await timed("OpenAI: respuesta", generateReply({ repo: repoData, history, message }));
+
+  // Se guardan recién cuando hay respuesta: si OpenAI falla no queda un mensaje sin contestar
+  const userMessage = await saveMessage(conversation.id, "user", [{ kind: "text", text: message }]);
+  const assistantMessage = await saveMessage(conversation.id, "assistant", [{ kind: "text", text: reply.text }]);
+
+  res.status(201).json({
+    userMessage,
+    assistantMessage,
+    debug: { requestId: req.id, model: reply.model, tokens: reply.tokens, steps, latencyMs: Date.now() - startedAt },
+  });
+};
+
+export default postChat;

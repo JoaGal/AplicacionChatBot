@@ -23,7 +23,7 @@ export function AssistantRow({ children }: { children: ReactNode }) {
 function Block({ block }: { block: AssistantBlock }) {
   switch (block.kind) {
     case "text":
-      return <p>{block.text}</p>;
+      return <p className="whitespace-pre-wrap">{block.text}</p>;
     case "steps":
       return <ToolSteps steps={block.steps} />;
     case "repo":
@@ -35,7 +35,8 @@ function Block({ block }: { block: AssistantBlock }) {
 
 interface AssistantMessageProps {
   message: AssistantMessageType;
-  onFeedback: (value: Feedback) => void;
+  /** Sin esta función no se muestran los botones de voto (ej: la ficha del repo, que no se guarda) */
+  onFeedback?: (value: Feedback) => void;
 }
 
 export function AssistantMessage({ message, onFeedback }: AssistantMessageProps) {

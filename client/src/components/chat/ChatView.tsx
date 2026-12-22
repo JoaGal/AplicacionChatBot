@@ -9,18 +9,14 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { CHAT_SUGGESTIONS } from "@/data/constants";
+import { useChat } from "@/hooks/useChat";
 import { useRepo } from "@/hooks/useRepo";
-import type {
-  AssistantMessage as AssistantMessageType,
-  ChatMessage,
-  Feedback,
-} from "@/types/chat";
+import type { AssistantMessage as AssistantMessageType } from "@/types/chat";
 import { ChatComposer } from "./ChatComposer";
 import { ErrorMessage, LoadingMessage } from "./ChatStates";
 import { AssistantMessage, UserMessage } from "./Messages";
 
 const DESKTOP_QUERY = "(min-width: 1280px)";
-const newId = () => crypto.randomUUID();
 
 interface ChatViewProps {
   owner: string;
@@ -35,22 +31,27 @@ export function ChatView({ owner, repo }: ChatViewProps) {
     getRepo(owner, repo);
   }, [owner, repo]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [introFeedback, setIntroFeedback] = useState<Feedback>(null);
+  const { messages, sending, chatError, debug, getMessages, sendMessage, retryMessage, sendFeedback } = useChat();
+
+  // Cuando el repo existe, se trae el historial guardado
+  useEffect(() => {
+    if (repoData) getMessages(owner, repo);
+  }, [repoData]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const [showDebug, setShowDebug] = useState(true); // panel lateral (desktop)
   const [showDebugSheet, setShowDebugSheet] = useState(false); // hoja inferior (móvil)
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
-  }, [messages.length, repoLoading]);
+  }, [messages.length, repoLoading, sending, chatError]);
 
   // Primer mensaje del asistente: la ficha real del repositorio
   const intro: AssistantMessageType | null = repoData
     ? {
         id: "intro",
         role: "assistant",
-        feedback: introFeedback,
+        feedback: null,
         blocks: [
           {
             kind: "text",
@@ -64,33 +65,6 @@ export function ChatView({ owner, repo }: ChatViewProps) {
         ],
       }
     : null;
-
-  // TODO (rebanada 2): reemplazar por POST /api/chat con OpenAI
-  function sendMessage(text: string) {
-    setMessages((prev) => [
-      ...prev,
-      { id: newId(), role: "user", text },
-      {
-        id: newId(),
-        role: "assistant",
-        feedback: null,
-        blocks: [
-          {
-            kind: "text",
-            text: "El chat con IA todavía no está conectado. Por ahora solo se muestran los datos reales del repositorio.",
-          },
-        ],
-      },
-    ]);
-  }
-
-  function setFeedback(id: string, feedback: Feedback) {
-    setMessages((prev) =>
-      prev.map((m) =>
-        m.id === id && m.role === "assistant" ? { ...m, feedback } : m,
-      ),
-    );
-  }
 
   function toggleDebug() {
     if (window.matchMedia(DESKTOP_QUERY).matches) setShowDebug((v) => !v);
@@ -162,7 +136,7 @@ export function ChatView({ owner, repo }: ChatViewProps) {
               />
             )}
             {intro && (
-              <AssistantMessage message={intro} onFeedback={setIntroFeedback} />
+              <AssistantMessage message={intro} />
             )}
 
             {messages.map((m) =>
@@ -172,17 +146,28 @@ export function ChatView({ owner, repo }: ChatViewProps) {
                 <AssistantMessage
                   key={m.id}
                   message={m}
-                  onFeedback={(f) => setFeedback(m.id, f)}
+                  onFeedback={(f) => sendFeedback(m.id, f)}
                 />
               ),
+            )}
+            {sending && <LoadingMessage />}
+            {chatError && (
+              <ErrorMessage
+                error={{
+                  title: "No se pudo enviar el mensaje",
+                  message: chatError.error.message,
+                  requestId: chatError.error.requestId,
+                }}
+                onRetry={() => retryMessage(owner, repo)}
+              />
             )}
             <div ref={endRef} />
           </div>
         </div>
 
         <ChatComposer
-          onSend={sendMessage}
-          disabled={!repoData}
+          onSend={(text) => sendMessage(owner, repo, text)}
+          disabled={!repoData || sending}
           placeholder={`Preguntá algo sobre ${repoName}…`}
           suggestions={CHAT_SUGGESTIONS}
         />
@@ -193,11 +178,11 @@ export function ChatView({ owner, repo }: ChatViewProps) {
           aria-label="Panel de debug"
           className="hidden w-80 shrink-0 overflow-y-auto border-l border-line bg-surface xl:block"
         >
-          <DebugPanel info={null} />
+          <DebugPanel info={debug} />
         </aside>
       )}
       {showDebugSheet && (
-        <DebugSheet info={null} onClose={() => setShowDebugSheet(false)} />
+        <DebugSheet info={debug} onClose={() => setShowDebugSheet(false)} />
       )}
     </div>
   );

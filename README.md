@@ -86,12 +86,11 @@ También se pueden levantar por separado con `npm run dev:server` y `npm run dev
 | `LOG_LEVEL` | No | Nivel de log (default `info`) |
 | `GITHUB_TOKEN` | Recomendada | Token de GitHub de solo lectura. Sin token: 60 requests/hora; con token: 5.000 |
 | `GITHUB_API_URL` | No | Base de la API de GitHub (default `https://api.github.com`). Útil para tests |
-| `OPENAI_API_KEY` | Sí* | API key de OpenAI |
+| `OPENAI_API_KEY` | Sí | API key de OpenAI |
+| `OPENAI_MODEL` | No | Modelo de OpenAI. Por defecto `gpt-4o-mini` |
 | `DATABASE_URL` | Sí | Conexión a Postgres de Supabase. Usar la URL del **Transaction pooler** (puerto 6543): Supabase → Connect → Transaction pooler |
 | `UPSTASH_REDIS_REST_URL` | En producción | Redis para el rate limit compartido |
 | `UPSTASH_REDIS_REST_TOKEN` | En producción | Token de Upstash |
-
-\* Pasan a ser obligatorias cuando se implementan el chat y la persistencia.
 
 Si una variable obligatoria falta o es inválida, el server no arranca y muestra cuál es.
 
@@ -110,8 +109,9 @@ Si una variable obligatoria falta o es inválida, el server no arranca y muestra
 | GET | `/api/github/repos/:owner/:repo/issues?state=open&limit=10` | Issues (sin pull requests). `limit` de 1 a 30 |
 | GET | `/api/github/repos/:owner/:repo/pulls?state=open&limit=10` | Pull requests |
 | GET | `/api/github/rate-limit` | Cuota restante de la API de GitHub |
-| GET | `/api/conversations` | Conversaciones de este navegador (requiere `X-Client-Id`) |
-| GET | `/api/conversations/:id/messages` | Mensajes de una conversación, con el feedback de cada uno |
+| GET | `/api/chat/:owner/:repo` | Historial del chat de ese repo en este navegador (requiere `X-Client-Id`) |
+| POST | `/api/chat/:owner/:repo` | Manda un mensaje: body `{ "message": "..." }`. Responde OpenAI y se guardan los dos mensajes. Máx. 10 por minuto |
+| GET | `/api/conversations` | Repos analizados por este navegador (requiere `X-Client-Id`) |
 | PUT | `/api/messages/:id/feedback` | Guarda 👍/👎: body `{ "value": "up" \| "down" \| null }` |
 
 Los errores siempre responden `{ error, requestId }` con el código HTTP correspondiente.
@@ -132,6 +132,18 @@ Hay dos limiters: uno general (60 req/min por IP) y otro para el endpoint del ch
 
 ### Logging y trazabilidad
 Logs estructurados con `pino`: JSON en producción y formato legible en desarrollo. Cada request recibe un `X-Request-Id` (o reutiliza el que manda el cliente). Ese id se devuelve en el header y en las respuestas de error, así que un error que ve el usuario se puede encontrar en los logs. Los headers sensibles se ocultan.
+
+### Chat con IA (OpenAI)
+Cada mensaje pasa por `POST /api/chat/:owner/:repo`:
+
+1. Se consultan los **datos actuales del repo** en GitHub. Si el repo no existe, se corta acá.
+2. Se busca (o crea) la conversación de este navegador y se traen los **mensajes anteriores** (los últimos 20), para que el bot recuerde la charla.
+3. Se llama a OpenAI con un *system prompt* que le da los datos del repo y reglas claras: responder en español, no inventar datos y decir cuándo algo todavía no lo puede consultar.
+4. Recién con la respuesta lista se **guardan los dos mensajes**. Si OpenAI falla, no queda un mensaje sin contestar en el historial.
+
+- **Modelo**: `gpt-4o-mini` por defecto (barato y rápido), configurable con `OPENAI_MODEL`.
+- **Errores claros**: clave inválida, cuenta sin crédito, demasiadas consultas o timeout (30 s) se traducen a mensajes para el usuario, que puede reintentar desde el chat.
+- **Rate limit propio**: 10 mensajes por minuto, porque cada mensaje gasta tokens.
 
 ### Persistencia (Supabase)
 El esquema está en `server/src/database/schema.sql` (se aplica desde el SQL Editor de Supabase). Hay 4 tablas: `conversations`, `messages`, `issue_classifications` y `feedback`.

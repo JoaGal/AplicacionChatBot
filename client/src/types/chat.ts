@@ -33,6 +33,15 @@ export interface AssistantMessage {
 
 export type ChatMessage = UserMessage | AssistantMessage;
 
+// Mensaje tal como lo devuelve nuestro server (ver server/src/services/database/saveMessage.js)
+export interface ServerMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: AssistantBlock[];
+  createdAt: string;
+  feedback?: Feedback;
+}
+
 export type ChatStatus = "idle" | "loading" | "error";
 
 export interface ChatError {
@@ -41,18 +50,11 @@ export interface ChatError {
   requestId?: string;
 }
 
-export interface ToolCallLog {
-  name: string;
-  args: string;
-  status: string;
-  durationMs: number;
-}
-
+// Datos del panel de debug que manda el server con cada respuesta
 export interface DebugInfo {
   requestId: string;
-  intent: string;
-  toolCalls: ToolCallLog[];
+  model: string;
   tokens: { input: number; output: number };
+  steps: { name: string; durationMs: number }[];
   latencyMs: number;
-  chatRateLimit: { used: number; limit: number };
 }

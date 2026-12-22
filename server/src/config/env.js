@@ -10,8 +10,9 @@ const envSchema = z
     CLIENT_URL: z.url().default("http://localhost:3000"),
     LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 
-    // TODO: pasar a obligatoria al implementar el chat
-    OPENAI_API_KEY: z.string().optional(),
+    // OpenAI: la clave es obligatoria (el chat no funciona sin ella)
+    OPENAI_API_KEY: z.string({ error: "Falta OPENAI_API_KEY en server/.env" }).startsWith("sk-", "OPENAI_API_KEY tiene que empezar con sk-"),
+    OPENAI_MODEL: z.string().default("gpt-4o-mini"),
 
     // Base de datos (Postgres de Supabase). Usar la URL del "Transaction pooler" (puerto 6543)
     DATABASE_URL: z.string().startsWith("postgres", "DATABASE_URL tiene que empezar con postgresql://"),

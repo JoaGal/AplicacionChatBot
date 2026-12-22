@@ -17,7 +17,7 @@ export function DebugPanel({ info }: { info: DebugInfo | null }) {
     return (
       <div className="flex flex-col gap-2 p-4.5 text-[13px]">
         <h2 className="text-sm font-semibold">Debug</h2>
-        <p className="text-muted">Acá vas a ver qué herramientas usó la IA, cuántos tokens consumió y cuánto tardó cada respuesta.</p>
+        <p className="text-muted">Mandá un mensaje y acá vas a ver cuántos tokens consumió la IA y cuánto tardó cada paso de la respuesta.</p>
       </div>
     );
   }
@@ -29,26 +29,17 @@ export function DebugPanel({ info }: { info: DebugInfo | null }) {
     <div className="flex min-h-full flex-col gap-6 p-4.5 text-[13px]">
       <div className="flex items-baseline justify-between">
         <h2 className="text-sm font-semibold">Debug</h2>
-        <span className="font-mono text-[11px] text-muted">req {info.requestId}</span>
+        <span className="font-mono text-[11px] text-muted" title={info.requestId}>
+          req {info.requestId.slice(0, 8)}
+        </span>
       </div>
 
-      <section className="flex flex-col gap-2">
-        <SectionLabel>Decisión del LLM</SectionLabel>
-        <Row label="Intención">{info.intent}</Row>
-        <Row label="Tools elegidas">{info.toolCalls.length}</Row>
-      </section>
-
       <section className="flex flex-col gap-2.5">
-        <SectionLabel>Llamadas a tools</SectionLabel>
-        {info.toolCalls.map((call) => (
-          <div key={call.name} className="flex flex-col gap-1 rounded-lg border border-line-2 px-3 py-2.5">
-            <div className="flex justify-between gap-2">
-              <span className="font-mono text-xs font-medium">{call.name}</span>
-              <span className="text-xs font-medium text-ok">
-                {call.status} · {formatMs(call.durationMs)}
-              </span>
-            </div>
-            <span className="font-mono text-[11px] text-muted">{call.args}</span>
+        <SectionLabel>Pasos de la última respuesta</SectionLabel>
+        {info.steps.map((step) => (
+          <div key={step.name} className="flex justify-between gap-2 rounded-lg border border-line-2 px-3 py-2.5">
+            <span className="text-xs font-medium">{step.name}</span>
+            <span className="font-mono text-xs text-ok">{formatMs(step.durationMs)}</span>
           </div>
         ))}
       </section>
@@ -68,9 +59,7 @@ export function DebugPanel({ info }: { info: DebugInfo | null }) {
 
       <section className="mt-auto flex flex-col gap-1 border-t border-line-2 pt-3 text-xs">
         <Row label="Latencia total">{formatMs(info.latencyMs)}</Row>
-        <Row label="Rate limit del chat">
-          {info.chatRateLimit.used} / {info.chatRateLimit.limit} por min
-        </Row>
+        <Row label="Modelo">{info.model}</Row>
       </section>
     </div>
   );
