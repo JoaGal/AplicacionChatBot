@@ -14,7 +14,9 @@ export type AssistantBlock =
   | { kind: "text"; text: string }
   | { kind: "steps"; steps: ToolStep[] }
   | { kind: "repo"; repo: RepoSummary; source: string }
-  | { kind: "triage"; result: TriageResult; source: string };
+  | { kind: "triage"; result: TriageResult; source: string }
+  // Fuentes que usó la IA (issues, PRs...), para citarlas debajo de la respuesta
+  | { kind: "sources"; items: { label: string; url: string }[] };
 
 export type Feedback = "up" | "down" | null;
 
@@ -50,11 +52,22 @@ export interface ChatError {
   requestId?: string;
 }
 
+// Una herramienta que eligió la IA (ver server/src/services/llm/tools.js)
+export interface ToolCallLog {
+  name: string;
+  args: Record<string, unknown>;
+  status: "ok" | "error";
+  summary: string;
+  durationMs: number;
+}
+
 // Datos del panel de debug que manda el server con cada respuesta
 export interface DebugInfo {
   requestId: string;
   model: string;
   tokens: { input: number; output: number };
+  rounds: number;
+  toolCalls: ToolCallLog[];
   steps: { name: string; durationMs: number }[];
   latencyMs: number;
 }

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { SectionLabel } from "@/components/ui/SectionLabel";
+import { cn } from "@/utils/cn";
 import { formatMs, formatNumber } from "@/utils/format";
 import type { DebugInfo } from "@/types/chat";
 
@@ -17,7 +18,7 @@ export function DebugPanel({ info }: { info: DebugInfo | null }) {
     return (
       <div className="flex flex-col gap-2 p-4.5 text-[13px]">
         <h2 className="text-sm font-semibold">Debug</h2>
-        <p className="text-muted">Mandá un mensaje y acá vas a ver cuántos tokens consumió la IA y cuánto tardó cada paso de la respuesta.</p>
+        <p className="text-muted">Mandá un mensaje y acá vas a ver qué herramientas eligió la IA, cuántos tokens consumió y cuánto tardó cada paso.</p>
       </div>
     );
   }
@@ -33,6 +34,27 @@ export function DebugPanel({ info }: { info: DebugInfo | null }) {
           req {info.requestId.slice(0, 8)}
         </span>
       </div>
+
+      <section className="flex flex-col gap-2.5">
+        <SectionLabel>Decisión de la IA</SectionLabel>
+        <Row label="Herramientas usadas">{info.toolCalls.length}</Row>
+        <Row label="Vueltas con el modelo">{info.rounds}</Row>
+        {info.toolCalls.length === 0 && (
+          <p className="text-xs text-muted">No necesitó herramientas: respondió con los datos generales del repo.</p>
+        )}
+        {info.toolCalls.map((call, i) => (
+          <div key={i} className="flex flex-col gap-1 rounded-lg border border-line-2 px-3 py-2.5">
+            <div className="flex justify-between gap-2">
+              <span className="font-mono text-xs font-medium">{call.name}</span>
+              <span className={cn("shrink-0 text-xs font-medium", call.status === "ok" ? "text-ok" : "text-error")}>
+                {call.status === "ok" ? "ok" : "error"} · {formatMs(call.durationMs)}
+              </span>
+            </div>
+            <span className="break-all font-mono text-[11px] text-muted">{JSON.stringify(call.args)}</span>
+            <span className={cn("text-xs", call.status === "error" && "text-error")}>{call.summary}</span>
+          </div>
+        ))}
+      </section>
 
       <section className="flex flex-col gap-2.5">
         <SectionLabel>Pasos de la última respuesta</SectionLabel>

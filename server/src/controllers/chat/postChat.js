@@ -24,16 +24,27 @@ const postChat = async (req, res) => {
   const conversation = await getOrCreateConversation(req.clientId, `${owner}/${repo}`.toLowerCase());
   const { messages: history } = await timed("Base de datos: historial", listMessages(req.clientId, conversation.id));
 
-  const reply = await timed("OpenAI: respuesta", generateReply({ repo: repoData, history, message }));
+  const reply = await timed("OpenAI + herramientas", generateReply({ repoRef: { owner, repo }, repoData, history, message }));
 
   // Se guardan recién cuando hay respuesta: si OpenAI falla no queda un mensaje sin contestar
   const userMessage = await saveMessage(conversation.id, "user", [{ kind: "text", text: message }]);
-  const assistantMessage = await saveMessage(conversation.id, "assistant", [{ kind: "text", text: reply.text }]);
+  // La respuesta se guarda con sus fuentes (las herramientas que se usaron), para citarlas en el chat
+  const blocks = [{ kind: "text", text: reply.text }];
+  if (reply.sources.length > 0) blocks.push({ kind: "sources", items: reply.sources });
+  const assistantMessage = await saveMessage(conversation.id, "assistant", blocks);
 
   res.status(201).json({
     userMessage,
     assistantMessage,
-    debug: { requestId: req.id, model: reply.model, tokens: reply.tokens, steps, latencyMs: Date.now() - startedAt },
+    debug: {
+      requestId: req.id,
+      model: reply.model,
+      tokens: reply.tokens,
+      rounds: reply.rounds,
+      toolCalls: reply.toolCalls,
+      steps,
+      latencyMs: Date.now() - startedAt,
+    },
   });
 };
 

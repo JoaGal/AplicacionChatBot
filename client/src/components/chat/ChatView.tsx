@@ -31,7 +31,16 @@ export function ChatView({ owner, repo }: ChatViewProps) {
     getRepo(owner, repo);
   }, [owner, repo]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { messages, sending, chatError, debug, getMessages, sendMessage, retryMessage, sendFeedback } = useChat();
+  const {
+    messages,
+    sending,
+    chatError,
+    debug,
+    getMessages,
+    sendMessage,
+    retryMessage,
+    sendFeedback,
+  } = useChat();
 
   // Cuando el repo existe, se trae el historial guardado
   useEffect(() => {
@@ -135,9 +144,7 @@ export function ChatView({ owner, repo }: ChatViewProps) {
                 onRetry={() => getRepo(owner, repo)}
               />
             )}
-            {intro && (
-              <AssistantMessage message={intro} />
-            )}
+            {intro && <AssistantMessage message={intro} />}
 
             {messages.map((m) =>
               m.role === "user" ? (
@@ -146,6 +153,7 @@ export function ChatView({ owner, repo }: ChatViewProps) {
                 <AssistantMessage
                   key={m.id}
                   message={m}
+                  repoName={repoName}
                   onFeedback={(f) => sendFeedback(m.id, f)}
                 />
               ),

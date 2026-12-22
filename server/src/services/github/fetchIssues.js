@@ -19,20 +19,23 @@ export async function fetchIssues(owner, repo, { state = "open", limit = 10 } = 
   return items
     .filter((item) => !item.pull_request)
     .slice(0, limit)
-    .map((issue) => {
-      const body = issue.body ?? "";
-      return {
-        number: issue.number,
-        title: issue.title,
-        body: body.length > MAX_BODY_LENGTH ? `${body.slice(0, MAX_BODY_LENGTH)}…` : body,
-        bodyTruncated: body.length > MAX_BODY_LENGTH,
-        url: issue.html_url,
-        state: issue.state,
-        labels: issue.labels.map(labelName),
-        author: issue.user?.login ?? null,
-        comments: issue.comments,
-        createdAt: issue.created_at,
-        updatedAt: issue.updated_at,
-      };
-    });
+    .map(toIssue);
+}
+
+/** Formato propio de un issue (lo usa también fetchIssue) */
+export function toIssue(issue) {
+  const body = issue.body ?? "";
+  return {
+    number: issue.number,
+    title: issue.title,
+    body: body.length > MAX_BODY_LENGTH ? `${body.slice(0, MAX_BODY_LENGTH)}…` : body,
+    bodyTruncated: body.length > MAX_BODY_LENGTH,
+    url: issue.html_url,
+    state: issue.state,
+    labels: issue.labels.map(labelName),
+    author: issue.user?.login ?? null,
+    comments: issue.comments,
+    createdAt: issue.created_at,
+    updatedAt: issue.updated_at,
+  };
 }

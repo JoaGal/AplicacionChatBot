@@ -138,12 +138,28 @@ Cada mensaje pasa por `POST /api/chat/:owner/:repo`:
 
 1. Se consultan los **datos actuales del repo** en GitHub. Si el repo no existe, se corta acá.
 2. Se busca (o crea) la conversación de este navegador y se traen los **mensajes anteriores** (los últimos 20), para que el bot recuerde la charla.
-3. Se llama a OpenAI con un *system prompt* que le da los datos del repo y reglas claras: responder en español, no inventar datos y decir cuándo algo todavía no lo puede consultar.
-4. Recién con la respuesta lista se **guardan los dos mensajes**. Si OpenAI falla, no queda un mensaje sin contestar en el historial.
+3. Se llama a OpenAI con un *system prompt* que le da los datos generales del repo, las **herramientas** disponibles y reglas claras: responder en español, no inventar datos y usar las herramientas en vez de responder de memoria.
+4. Si la IA pide herramientas, se ejecutan y se le devuelven los resultados; se repite hasta que responde con texto (ver abajo).
+5. Recién con la respuesta lista se **guardan los dos mensajes**, la respuesta con sus fuentes. Si OpenAI falla, no queda un mensaje sin contestar en el historial.
 
 - **Modelo**: `gpt-4o-mini` por defecto (barato y rápido), configurable con `OPENAI_MODEL`.
 - **Errores claros**: clave inválida, cuenta sin crédito, demasiadas consultas o timeout (30 s) se traducen a mensajes para el usuario, que puede reintentar desde el chat.
 - **Rate limit propio**: 10 mensajes por minuto, porque cada mensaje gasta tokens.
+
+### Herramientas (tool calling)
+La IA decide qué consultar según la pregunta, con *function calling* nativo de OpenAI (`services/llm/tools.js`):
+
+| Herramienta | Cuándo la usa | Qué hace |
+|---|---|---|
+| `list_issues` | Preguntas sobre bugs, pedidos o problemas | Issues recientes (sin PRs) con etiquetas y el comienzo de la descripción |
+| `list_pull_requests` | Preguntas sobre PRs | PRs recientes con estado (abierto, cerrado, mergeado) y si es borrador |
+| `get_issue` | Preguntas por un issue puntual (`#123`) | El issue completo, con su descripción |
+
+- **La IA elige, el código controla**: no hay `if` que decidan por palabras clave. Pero los argumentos que manda la IA se **validan con Zod** (por ejemplo, `limit` de 1 a 20) antes de llamar a GitHub.
+- **Los errores no cortan el chat**: si una herramienta falla (issue inexistente, cuota agotada, argumentos inválidos), se le devuelve el error a la IA para que se lo explique al usuario.
+- **Máximo 4 vueltas** por mensaje: en la última se le prohíbe pedir herramientas (`tool_choice: "none"`), así nunca queda en un bucle.
+- **Fuentes**: cada herramienta usada se guarda como fuente y se muestra debajo de la respuesta, con link a GitHub. Los `#123` del texto también son links.
+- **Panel de debug**: muestra qué herramientas eligió la IA, con qué argumentos, cuánto tardó cada una, cuántas vueltas hubo con el modelo y los tokens de todas las vueltas.
 
 ### Persistencia (Supabase)
 El esquema está en `server/src/database/schema.sql` (se aplica desde el SQL Editor de Supabase). Hay 4 tablas: `conversations`, `messages`, `issue_classifications` y `feedback`.
