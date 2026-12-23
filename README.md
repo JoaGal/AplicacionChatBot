@@ -121,7 +121,7 @@ Criterios de aceptación:
 - ⭐ **Feedback 👍/👎** persistido, con actualización optimista.
 - ⭐ **Caché de clasificaciones** según el `updated_at` de cada issue.
 - ⭐ **Rate limiting** con Upstash Redis (y memoria en local).
-- ⭐ **Tests automáticos** con Vitest (56 tests, sin llamar a servicios reales).
+- ⭐ **Tests automáticos** con Vitest (60 tests, sin llamar a servicios reales).
 - ⭐ **Logs estructurados** con `pino` y `X-Request-Id` en cada request.
 - ⭐ **Modo claro/oscuro** y diseño responsive.
 
@@ -180,7 +180,7 @@ No hay reintentos automáticos a propósito: simplifica el código y evita gasta
 - Repos con formato inválido o URLs completas: el cliente acepta `owner/repo` y `https://github.com/owner/repo` y rechaza el resto con un mensaje claro.
 - Variables de entorno: se validan al arrancar, y si falta una el error dice cuál.
 
-**Rate limiting.** En Vercel cada request puede caer en una instancia distinta, así que el contador se comparte en **Upstash Redis** (ventana deslizante). Hay un límite general (300/min por IP) y uno para el chat (10/min), que es el que gasta tokens. Si Redis falla, el request se permite y se registra: se prioriza que el chat siga andando.
+**Rate limiting.** En Vercel cada request puede caer en una instancia distinta, así que el contador se comparte en **Upstash Redis** (ventana deslizante). Hay un límite general (60/min por IP) y uno para el chat (10/min), que es el que gasta tokens. Si Redis falla o tarda más de 1 segundo, el request se rechaza con un 503 ("probá en otro momento"): sin contador no hay forma de frenar a alguien que gaste tokens sin límite.
 
 **Seguridad.** RLS activado en Supabase sin políticas públicas (solo accede el server), consultas con parámetros (`$1`, `$2`) contra inyección SQL, `helmet`, CORS limitado al dominio del cliente y headers sensibles ocultos en los logs.
 
@@ -357,6 +357,7 @@ Los tests **no llaman a GitHub, OpenAI ni Supabase**: esas llamadas se reemplaza
 | `server/tests/github/githubClient.test.js` | Cada error de GitHub: 404, cuota agotada con hora de renovación, límite secundario, 5xx, timeout, sin conexión, formato inesperado |
 | `server/tests/llm/tools.test.js` | Herramientas de la IA: argumentos inválidos, herramienta inexistente, errores que vuelven a la IA sin cortar el chat |
 | `server/tests/llm/classifyIssues.test.js` | Clasificación: caché, JSON estructurado con few-shot, reglas después de la IA, orden, destacado y JSON inválido |
+| `server/tests/middleware/handleRateLimit.test.js` | Rate limit: deja pasar, 429 al pasarse del límite y 503 si Redis falla o tarda |
 | `client/tests/utils/github.test.ts` | `parseRepo`: formatos de repo y URL aceptados y rechazados |
 | `client/tests/utils/format.test.ts` | Números, duraciones y fechas relativas ("hace 3 horas") |
 | `client/tests/utils/apiFetch.test.ts` | Pedidos al server: ID anónimo del navegador, errores de la API y server apagado |

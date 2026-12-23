@@ -2,6 +2,7 @@ import { rateLimit } from "express-rate-limit";
 import { Ratelimit } from "@upstash/ratelimit";
 import redis from "../config/redis.js";
 import logger from "../config/logger.js";
+import AppError from "../utils/AppError.js";
 
 /**
  * Crea un rate limiter por IP.
@@ -30,21 +31,28 @@ const createLimiter = ({ name, limit, windowSeconds, message }) => {
   });
 
   return async (req, res, next) => {
+    let result;
     try {
-      const { success, remaining, reset } = await ratelimit.limit(req.ip ?? "unknown");
-      const resetSeconds = Math.max(0, Math.ceil((reset - Date.now()) / 1000));
-
-      res.setHeader("RateLimit", `limit=${limit}, remaining=${remaining}, reset=${resetSeconds}`);
-      res.setHeader("RateLimit-Policy", `${limit};w=${windowSeconds}`);
-
-      if (!success) {
-        res.setHeader("Retry-After", resetSeconds);
-        return res.status(429).json({ error: message });
-      }
+      result = await ratelimit.limit(req.ip ?? "unknown");
     } catch (err) {
-      // Fail-open: si Redis falla no se corta el servicio, solo se pierde el límite
       // No se loguea `err` completo: el mensaje de Upstash incluye el script Lua entero
-      req.log?.warn({ limiter: name, errorType: err?.name }, "Rate limiter no disponible, request permitido");
+      req.log?.error({ limiter: name, errorType: err?.name }, "Rate limiter no disponible");
+    }
+
+    // Fail-closed: si Redis falla o tarda (Upstash devuelve reason "timeout"), no se deja pasar
+    if (!result || result.reason === "timeout") {
+      return next(new AppError("El servicio no está disponible, probá en otro momento.", 503));
+    }
+
+    const { success, remaining, reset } = result;
+    const resetSeconds = Math.max(0, Math.ceil((reset - Date.now()) / 1000));
+
+    res.setHeader("RateLimit", `limit=${limit}, remaining=${remaining}, reset=${resetSeconds}`);
+    res.setHeader("RateLimit-Policy", `${limit};w=${windowSeconds}`);
+
+    if (!success) {
+      res.setHeader("Retry-After", resetSeconds);
+      return res.status(429).json({ error: message });
     }
 
     next();
