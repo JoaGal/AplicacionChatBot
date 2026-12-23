@@ -1,25 +1,28 @@
-import { rateLimit } from "express-rate-limit";
 import { Ratelimit } from "@upstash/ratelimit";
 import redis from "../config/redis.js";
 import logger from "../config/logger.js";
 import AppError from "../utils/AppError.js";
 
 /**
- * Crea un rate limiter por IP.
- * - Con Upstash configurado: contador compartido en Redis (necesario en serverless,
- *   donde cada instancia tiene su propia memoria).
- * - Sin Upstash: contador en memoria. Sirve para desarrollo local.
+ * Crea un rate limiter por IP, con el contador guardado en Upstash Redis.
+ * En Vercel cada request puede caer en una instancia distinta, por eso el contador
+ * tiene que estar en un lugar compartido y no en la memoria del server.
  */
 const createLimiter = ({ name, limit, windowSeconds, message }) => {
-  if (!redis) {
-    return rateLimit({
-      windowMs: windowSeconds * 1000,
-      limit,
-      standardHeaders: "draft-7",
-      legacyHeaders: false,
-      message: { error: message },
-    });
-  }
+  // Sin Upstash (desarrollo local) no limito: en mi PC el único que hace pedidos soy yo.
+  if (!redis) return (req, res, next) => next();
+
+  // Antes, sin Upstash, usaba un contador en memoria con express-rate-limit. Lo saqué porque
+  // en Vercel nunca se usaba (ahí siempre está Redis) y en local no hacía falta.
+  // if (!redis) {
+  //   return rateLimit({
+  //     windowMs: windowSeconds * 1000,
+  //     limit,
+  //     standardHeaders: "draft-7",
+  //     legacyHeaders: false,
+  //     message: { error: message },
+  //   });
+  // }
 
   const ratelimit = new Ratelimit({
     redis,
@@ -60,7 +63,7 @@ const createLimiter = ({ name, limit, windowSeconds, message }) => {
 };
 
 if (!redis) {
-  logger.warn("Upstash no configurado: rate limit en memoria (no apto para serverless)");
+  logger.warn("Upstash no configurado: rate limit desactivado (solo para desarrollo local)");
 }
 
 export const generalLimiter = createLimiter({

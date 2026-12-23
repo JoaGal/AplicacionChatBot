@@ -120,7 +120,7 @@ Criterios de aceptación:
 - ⭐ **Panel de debug**: decisión de la IA, pasos, tokens y latencia.
 - ⭐ **Feedback 👍/👎** persistido, con actualización optimista.
 - ⭐ **Caché de clasificaciones** según el `updated_at` de cada issue.
-- ⭐ **Rate limiting** con Upstash Redis (y memoria en local).
+- ⭐ **Rate limiting** con Upstash Redis.
 - ⭐ **Tests automáticos** con Vitest (63 tests, sin llamar a servicios reales).
 - ⭐ **Logs estructurados** con `pino` y `X-Request-Id` en cada request.
 - ⭐ **Modo claro/oscuro** y diseño responsive.
@@ -181,7 +181,7 @@ No hay reintentos automáticos a propósito: simplifica el código y evita gasta
 - Repos con formato inválido o URLs completas: el cliente acepta `owner/repo` y `https://github.com/owner/repo` y rechaza el resto con un mensaje claro.
 - Variables de entorno: se validan al arrancar, y si falta una el error dice cuál.
 
-**Rate limiting.** En Vercel cada request puede caer en una instancia distinta, así que el contador se comparte en **Upstash Redis** (ventana deslizante). Hay un límite general (60/min por IP) y uno para el chat (10/min), que es el que gasta tokens. Si Redis falla o tarda más de 1 segundo, el request se rechaza con un 503 ("probá en otro momento"): sin contador no hay forma de frenar a alguien que gaste tokens sin límite.
+**Rate limiting.** En Vercel cada request puede caer en una instancia distinta, así que el contador se comparte en **Upstash Redis** (ventana deslizante). Hay un límite general (60/min por IP) y uno para el chat (10/min), que es el que gasta tokens. Si Redis falla o tarda más de 1 segundo, el request se rechaza con un 503 ("probá en otro momento"): sin contador no hay forma de frenar a alguien que gaste tokens sin límite. En local, sin Upstash, el rate limit se desactiva: el único que hace pedidos es quien desarrolla.
 
 **Seguridad.** RLS activado en Supabase sin políticas públicas (solo accede el server), consultas con parámetros (`$1`, `$2`) contra inyección SQL, `helmet`, CORS limitado al dominio del cliente y headers sensibles ocultos en los logs.
 

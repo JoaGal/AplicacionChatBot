@@ -11,7 +11,6 @@ export interface RepoSummary {
   url: string;
   stars: number;
   forks: number;
-  /** null si no se pudieron contar por separado de los PRs */
   openIssues: number | null;
   openPullRequests: number | null;
   language: string | null;
