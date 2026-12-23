@@ -330,11 +330,10 @@ También se pueden levantar por separado con `npm run dev:server` y `npm run dev
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/api/health` | Estado del servidor |
-| GET | `/api/github/repos/:owner/:repo` | Datos del repo: estrellas, issues y PRs abiertos, lenguaje |
 | GET | `/api/github/repos/:owner/:repo/issues?state=open&limit=10` | Issues (sin PRs). `limit` de 1 a 30. Lo usa el botón "Últimos issues" |
 | GET | `/api/github/repos/:owner/:repo/pulls?state=open&limit=10` | Pull requests. Lo usa el botón "Últimos PRs" |
 | GET | `/api/github/rate-limit` | Cuota restante de la API de GitHub |
-| GET | `/api/chat/:owner/:repo` | Historial del chat de ese repo en este navegador (requiere `X-Client-Id`) |
+| GET | `/api/chat/:owner/:repo` | Ficha del repo + historial del chat en este navegador, en un solo pedido (requiere `X-Client-Id`). Si el repo no existe, 404 y no se crea la conversación |
 | POST | `/api/chat/:owner/:repo` | Manda un mensaje: body `{ "message": "..." }`. Máx. 10 por minuto |
 | GET | `/api/conversations` | Repos analizados por este navegador (requiere `X-Client-Id`) |
 | PUT | `/api/messages/:id/feedback` | Guarda 👍/👎: body `{ "value": "up" \| "down" \| null }` |

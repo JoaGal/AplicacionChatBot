@@ -3,12 +3,14 @@
 import { useContext, useState } from "react";
 import { ConversationsContext } from "@/contexts/ConversationsContext";
 import type { ChatMessage, DebugInfo, Feedback, ServerMessage } from "@/types/chat";
-import type { Conversation } from "@/types/repo";
+import type { Conversation, RepoSummary } from "@/types/repo";
 import { apiFetch, ApiError } from "@/utils/apiFetch";
 
 /** Pedidos al server sobre el chat: mensajes y conversaciones guardadas */
 export const useChat = () => {
   const { conversations, setConversations } = useContext(ConversationsContext);
+  const [repoData, setRepoData] = useState<RepoSummary | null>(null);
+  const [loadError, setLoadError] = useState<ApiError | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [sending, setSending] = useState(false);
   const [debug, setDebug] = useState<DebugInfo | null>(null); // datos de la última respuesta
@@ -25,14 +27,18 @@ export const useChat = () => {
     }
   };
 
-  // Get Messages (historial guardado del repo)
-  const getMessages = async (owner: string, repo: string) => {
+  // Get Chat (ficha del repo + historial guardado, en un solo pedido)
+  const getChat = async (owner: string, repo: string) => {
+    setRepoData(null);
+    setLoadError(null);
     try {
-      const data = await apiFetch<{ messages: ServerMessage[] }>(`/chat/${owner}/${repo}`);
+      const data = await apiFetch<{ repo: RepoSummary; messages: ServerMessage[] }>(`/chat/${owner}/${repo}`);
+      setRepoData(data.repo);
       setMessages(data.messages.map(toChatMessage));
       getConversations(); // si es la primera vez, el repo aparece en la barra lateral
     } catch (error) {
-      console.error("Error fetching messages:", error);
+      console.error("Error fetching chat:", error);
+      setLoadError(error as ApiError); // apiFetch siempre lanza ApiError con el mensaje para mostrar
     }
   };
 
@@ -83,7 +89,23 @@ export const useChat = () => {
     }
   };
 
-  return { conversations, messages, sending, chatError, debug, getConversations, getMessages, sendMessage, retryMessage, sendFeedback };
+  const chatLoading = !repoData && !loadError;
+
+  return {
+    conversations,
+    repoData,
+    loadError,
+    chatLoading,
+    messages,
+    sending,
+    chatError,
+    debug,
+    getConversations,
+    getChat,
+    sendMessage,
+    retryMessage,
+    sendFeedback,
+  };
 };
 
 // El server guarda los mensajes como bloques; el chat muestra al usuario solo texto
