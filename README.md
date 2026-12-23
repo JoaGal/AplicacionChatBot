@@ -8,13 +8,14 @@
 
 ### Demo en escritorio
 
-<!-- Para que se reproduzca acá: editar en github.com, arrastrar el video y reemplazar esta línea por el link que genera -->
-▶️ [Ver el video de escritorio](docs/videos/github-assistance-desktop.mp4)
+https://github.com/user-attachments/assets/645792cc-22ea-4403-919a-f07b291a5724
+
 
 ### Demo en celular
 
-<!-- Para que se reproduzca acá: editar en github.com, arrastrar el video y reemplazar esta línea por <video src="LINK-QUE-GENERA" width="320" controls></video> -->
-▶️ [Ver el video de celular](docs/videos/github-assistance-mobile.mp4)
+https://github.com/user-attachments/assets/52f83449-4674-46cc-a3d4-5d2b48ca5d93
+
+
 
 ---
 
