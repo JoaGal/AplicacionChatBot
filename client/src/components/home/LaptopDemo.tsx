@@ -8,7 +8,6 @@ const POSTER_SRC = "/demo/poster.jpg";
 const DEFAULT_CAPTION = "Así funciona: de un repositorio a issues clasificados en segundos.";
 
 // Subtítulos sincronizados con el video (segundo en que empieza cada uno).
-// Si se vuelve a grabar el video, hay que ajustar estos tiempos.
 const CAPTIONS = [
   { start: 0, text: "Entrás a GitHub Assistance y elegís un repositorio público." },
   { start: 2.9, text: "Escribís el repositorio, por ejemplo react/react." },
@@ -93,11 +92,9 @@ export function LaptopDemo() {
           )}
         </div>
       </div>
-      {/* Base de la notebook: recta, un poco más ancha que la pantalla, con la muesca al centro */}
       <div className="relative -mx-[6%] h-[clamp(9px,1.6vw,14px)] rounded-t-[2px] rounded-b-[clamp(6px,1.2vw,12px)] bg-gradient-to-b from-[#e7e7ea] to-[#c9c9ce] shadow-[0_10px_18px_-10px_rgba(0,0,0,0.45)]">
         <div className="absolute left-1/2 top-0 h-[45%] w-[15%] -translate-x-1/2 rounded-b-[6px] bg-gradient-to-b from-[#b9b9bf] to-[#cfcfd4]" />
       </div>
-      {/* min-h reserva dos líneas para que el contenido de abajo no salte al cambiar el texto */}
       <figcaption aria-live="polite" className="mx-auto mt-4 min-h-10 max-w-xl text-balance text-center text-[13px] text-muted">
         {caption}
       </figcaption>

@@ -8,11 +8,13 @@ import { formatRelative } from "@/utils/format";
 
 interface RepoListProps {
   repos: Conversation[];
-  activeHref?: string;
   onNavigate?: () => void;
 }
 
-export function RepoList({ repos, activeHref, onNavigate }: RepoListProps) {
+// Lee la URL para resaltar el repo abierto. Va dentro de <Suspense> (requisito de Next con cacheComponents)
+export function RepoList({ repos, onNavigate }: RepoListProps) {
+  const pathname = decodeURIComponent(usePathname());
+
   if (repos.length === 0) {
     return <p className="px-2 text-[13px] text-muted">Todavía no analizaste ningún repositorio.</p>;
   }
@@ -21,7 +23,7 @@ export function RepoList({ repos, activeHref, onNavigate }: RepoListProps) {
     <ul className="flex flex-col gap-0.5">
       {repos.map((conversation) => {
         const href = `/repos/${conversation.repo}`;
-        const active = href === activeHref;
+        const active = href === pathname;
         return (
           <li key={conversation.id}>
             <Link
@@ -38,10 +40,4 @@ export function RepoList({ repos, activeHref, onNavigate }: RepoListProps) {
       })}
     </ul>
   );
-}
-
-// Lee la URL para marcar el repo activo. Va dentro de <Suspense> (requisito de Next con cacheComponents)
-export function ActiveRepoList(props: Omit<RepoListProps, "activeHref">) {
-  const pathname = usePathname();
-  return <RepoList {...props} activeHref={decodeURIComponent(pathname)} />;
 }

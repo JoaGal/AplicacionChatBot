@@ -8,7 +8,7 @@ import { Logo } from "@/components/ui/Logo";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { useChat } from "@/hooks/useChat";
 import { ApiQuota } from "./ApiQuota";
-import { ActiveRepoList, RepoList } from "./RepoList";
+import { RepoList } from "./RepoList";
 
 interface SidebarProps {
   /** Solo en el menú móvil: muestra el botón de cerrar y cierra al navegar */
@@ -40,8 +40,8 @@ export function Sidebar({ onClose }: SidebarProps) {
 
       <div className="flex flex-col gap-1">
         <SectionLabel className="px-2 pb-1.5">Repositorios</SectionLabel>
-        <Suspense fallback={<RepoList repos={conversations} onNavigate={onClose} />}>
-          <ActiveRepoList repos={conversations} onNavigate={onClose} />
+        <Suspense fallback={null}>
+          <RepoList repos={conversations} onNavigate={onClose} />
         </Suspense>
       </div>
 
