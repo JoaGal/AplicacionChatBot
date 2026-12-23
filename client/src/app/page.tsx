@@ -31,7 +31,7 @@ export default function HomePage() {
         <Logo className="md:hidden" />
       </TopBar>
 
-      <main className="flex-1 overflow-y-auto scroll-smooth">
+      <main id="contenido" className="flex-1 overflow-y-auto scroll-smooth">
         <div className="mx-auto flex max-w-[1120px] flex-col gap-20 px-5 py-10 md:px-10 md:py-14 lg:gap-26">
           {/* Hero: qué es y qué obtenés */}
           <section className="grid items-center gap-10 xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-12">

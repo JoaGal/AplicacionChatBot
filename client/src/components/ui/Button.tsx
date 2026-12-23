@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ComponentProps } from "react";
 import { cn } from "@/utils/cn";
 
 type Variant = "primary" | "secondary" | "ghost" | "chip";
@@ -30,7 +30,8 @@ export function buttonStyles({ variant = "secondary", size = "md", className }: 
   );
 }
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+// ComponentProps<"button"> incluye `ref` (en React 19 se pasa como cualquier prop)
+interface ButtonProps extends ComponentProps<"button"> {
   variant?: Variant;
   size?: Size;
 }

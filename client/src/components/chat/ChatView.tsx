@@ -53,8 +53,9 @@ export function ChatView({ owner, repo }: { owner: string; repo: string }) {
       <section className="flex min-w-0 flex-1 flex-col">
         <ChatHeader repoName={repoName} isPublic={!!repoData && !repoData.isPrivate} showDebug={showDebug} onToggleDebug={toggleDebug} />
 
-        <div className="relative flex-1 overflow-y-auto">
-          <div className="mx-auto flex max-w-3xl flex-col gap-7 px-4 py-6 md:px-7 md:py-8">
+        <main id="contenido" className="relative flex-1 overflow-y-auto">
+          {/* role="log": los lectores de pantalla anuncian los mensajes nuevos */}
+          <div role="log" aria-live="polite" aria-label="Conversación" className="mx-auto flex max-w-3xl flex-col gap-7 px-4 py-6 md:px-7 md:py-8">
             <UserMessage text={`Analizá ${repoName}`} />
 
             {chatLoading && <LoadingMessage label="Consultando el repositorio en GitHub…" />}
@@ -82,7 +83,7 @@ export function ChatView({ owner, repo }: { owner: string; repo: string }) {
             )}
             <div ref={endRef} />
           </div>
-        </div>
+        </main>
 
         <ChatComposer
           onSend={(text) => sendMessage(owner, repo, text)}

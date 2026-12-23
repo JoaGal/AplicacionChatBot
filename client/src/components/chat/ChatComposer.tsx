@@ -48,7 +48,7 @@ export function ChatComposer({ onSend, disabled, placeholder = "Pregunt√° algo‚Ä
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="flex items-end gap-2 rounded-2xl border border-control bg-surface p-1.5 pl-3.5 md:p-2.5 md:pl-4">
+        <form onSubmit={handleSubmit} className="flex items-end gap-2 rounded-2xl border border-control bg-surface p-1.5 pl-3.5 transition-colors focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20 md:p-2.5 md:pl-4">
           <label htmlFor="message" className="sr-only">
             Mensaje
           </label>
