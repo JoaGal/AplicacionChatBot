@@ -14,7 +14,8 @@ import { useRepo } from "@/hooks/useRepo";
 import type { AssistantMessage as AssistantMessageType } from "@/types/chat";
 import { ChatComposer } from "./ChatComposer";
 import { ErrorMessage, LoadingMessage } from "./ChatStates";
-import { AssistantMessage, UserMessage } from "./Messages";
+import { AssistantMessage } from "./messages/AssistantMessage";
+import { UserMessage } from "./messages/MessageRow";
 
 const DESKTOP_QUERY = "(min-width: 1280px)";
 

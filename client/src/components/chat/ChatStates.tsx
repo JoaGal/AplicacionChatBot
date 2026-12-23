@@ -1,7 +1,7 @@
 import { CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import type { ChatError } from "@/types/chat";
-import { AssistantRow } from "./Messages";
+import { AssistantRow } from "./messages/MessageRow";
 import { ToolSteps } from "./ToolSteps";
 
 function SkeletonLines() {
