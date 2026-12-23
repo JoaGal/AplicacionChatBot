@@ -51,7 +51,6 @@ export const useChat = () => {
       });
       setMessages((prev) => [...prev.filter((m) => m.id !== tempId), toChatMessage(data.userMessage), toChatMessage(data.assistantMessage)]);
       setDebug(data.debug);
-      getConversations(); // el repo pasa arriba de todo en la barra lateral
     } catch (error) {
       console.error("Error sending message:", error);
       setChatError({ error: error as ApiError, text, tempId });
