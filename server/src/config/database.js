@@ -7,8 +7,8 @@ const isLocal = /@(localhost|127\.0\.0\.1)[:/]/.test(env.DATABASE_URL);
 const db = new pg.Pool({
   connectionString: env.DATABASE_URL,
   max: 5,
-  // Supabase exige SSL; una base local de desarrollo no
-  ssl: isLocal ? false : { rejectUnauthorized: false },
+  // Supabase exige SSL y se verifica su certificado; una base local de desarrollo no usa SSL
+  ssl: isLocal ? false : { ca: env.DATABASE_CA_CERT, rejectUnauthorized: true },
 });
 
 export default db;

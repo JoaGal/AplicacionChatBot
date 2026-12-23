@@ -16,6 +16,9 @@ const envSchema = z
 
     // Base de datos (Postgres de Supabase). Usar la URL del "Transaction pooler" (puerto 6543)
     DATABASE_URL: z.string().startsWith("postgres", "DATABASE_URL tiene que empezar con postgresql://"),
+    // Certificado de Supabase: verifica que del otro lado esté realmente Supabase.
+    // Si se cargó en una sola línea con \n escritos, se convierten en saltos de línea reales
+    DATABASE_CA_CERT: z.string().optional().transform((cert) => cert?.replace(/\\n/g, "\n")),
 
     // Sin token GitHub permite 60 requests por hora; con token, 5.000
     GITHUB_TOKEN: z.string().optional(),
