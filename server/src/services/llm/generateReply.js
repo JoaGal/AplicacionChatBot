@@ -49,7 +49,7 @@ export async function generateReply({ repoRef, repoData, history, message }) {
 
     const reply = completion.choices[0]?.message;
 
-    // Respondió con texto: listo
+    //* Respondió con texto: listo
     if (!reply?.tool_calls?.length) {
       return {
         text: reply?.content?.trim() || "No pude generar una respuesta. Probá reformular la pregunta.",
@@ -62,9 +62,9 @@ export async function generateReply({ repoRef, repoData, history, message }) {
       };
     }
 
-    // Pidió herramientas: se ejecutan (en paralelo) y se le devuelven los resultados
-    messages.push(reply);
-    const results = await Promise.all(
+    //* Pidió herramientas: se ejecutan (en paralelo) y se le devuelven los resultados
+    messages.push(reply); //Agrega pedido
+    const results = await Promise.all( //Ejecuta herramientas
       reply.tool_calls.map(async (call) => {
         const key = `${call.function.name}:${call.function.arguments}`;
         // Pedido repetido: se reutiliza el resultado, sin volver a ejecutarla
@@ -95,6 +95,7 @@ export async function generateReply({ repoRef, repoData, history, message }) {
   }
 }
 
+//Pedido, se ejecuta por vuelta
 async function askOpenAI(messages, lastRound) {
   try {
     return await openai.chat.completions.create({

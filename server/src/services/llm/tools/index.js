@@ -9,7 +9,7 @@ import listPullRequests from "./listPullRequests.js";
 
 const TOOLS = [listIssues, listPullRequests, classifyIssues, getIssue];
 
-/** La lista de herramientas en el formato que pide OpenAI (los argumentos salen del schema de Zod) */
+/** La lista de herramientas en el formato que pide OpenAI (los argumentos salen del schema de Zod)  (sirven paramostrárselos a la IA y validar lo que manda)*/
 export const TOOL_DEFINITIONS = TOOLS.map(({ name, description, args }) => {
   const { $schema, ...parameters } = z.toJSONSchema(args, { io: "input" }); // eslint-disable-line no-unused-vars
   return { type: "function", function: { name, description, parameters } };

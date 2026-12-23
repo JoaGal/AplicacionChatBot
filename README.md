@@ -48,6 +48,7 @@ Un repositorio activo acumula decenas de issues y PRs sin ordenar: bugs crítico
 - **En segundos sabés qué atender primero**: cada issue sale con tipo, prioridad, área y el motivo de la decisión.
 - **Datos reales, no inventados**: la IA consulta GitHub en vivo con herramientas y cita las fuentes con link a cada issue o PR.
 - **Conversación, no un reporte fijo**: después del análisis seguís preguntando ("¿qué PRs esperan revisión?", "contame del #123").
+- **IA solo donde aporta**: para ver la lista cruda de los últimos issues o PRs hay botones que van directo a GitHub, sin IA: es instantáneo y no gasta tokens.
 - **Sin registro**: pegás el repo y empezás. Tu historial queda guardado en tu navegador.
 - **Transparente**: un panel de debug muestra qué herramientas eligió la IA, cuánto tardó cada paso y cuántos tokens usó.
 
@@ -330,8 +331,8 @@ También se pueden levantar por separado con `npm run dev:server` y `npm run dev
 |---|---|---|
 | GET | `/api/health` | Estado del servidor |
 | GET | `/api/github/repos/:owner/:repo` | Datos del repo: estrellas, issues y PRs abiertos, lenguaje |
-| GET | `/api/github/repos/:owner/:repo/issues?state=open&limit=10` | Issues (sin PRs). `limit` de 1 a 30 |
-| GET | `/api/github/repos/:owner/:repo/pulls?state=open&limit=10` | Pull requests |
+| GET | `/api/github/repos/:owner/:repo/issues?state=open&limit=10` | Issues (sin PRs). `limit` de 1 a 30. Lo usa el botón "Últimos issues" |
+| GET | `/api/github/repos/:owner/:repo/pulls?state=open&limit=10` | Pull requests. Lo usa el botón "Últimos PRs" |
 | GET | `/api/github/rate-limit` | Cuota restante de la API de GitHub |
 | GET | `/api/chat/:owner/:repo` | Historial del chat de ese repo en este navegador (requiere `X-Client-Id`) |
 | POST | `/api/chat/:owner/:repo` | Manda un mensaje: body `{ "message": "..." }`. Máx. 10 por minuto |

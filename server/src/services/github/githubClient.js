@@ -23,6 +23,7 @@ export const repoPath = (owner, repo) => `/repos/${encodeURIComponent(owner)}/${
  */
 export async function githubGet(path, schema, query = {}) {
   const url = new URL(path, env.GITHUB_API_URL);
+  //Une toda la url
   for (const [key, value] of Object.entries(query)) url.searchParams.set(key, String(value));
 
   // 1) Errores de conexión: GitHub no respondió

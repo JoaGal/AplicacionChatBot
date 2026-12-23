@@ -33,6 +33,20 @@ export interface GithubIssue {
   updatedAt: string;
 }
 
+export interface GithubPullRequest {
+  number: number;
+  title: string;
+  url: string;
+  state: "open" | "closed" | "merged";
+  isDraft: boolean;
+  author: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// Lista cruda de GitHub que se muestra en la ficha del repo (no se guarda)
+export type GithubList = { kind: "issues"; items: GithubIssue[] } | { kind: "pulls"; items: GithubPullRequest[] };
+
 export interface Quota {
   limit: number;
   remaining: number;

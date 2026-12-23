@@ -24,6 +24,7 @@ const postChat = async (req, res) => {
   const conversation = await getOrCreateConversation(req.clientId, `${owner}/${repo}`.toLowerCase());
   const { messages: history } = await timed("Base de datos: historial", listMessages(req.clientId, conversation.id));
 
+  //Trabajo de IA
   const reply = await timed("OpenAI + herramientas", generateReply({ repoRef: { owner, repo }, repoData, history, message }));
 
   // Se guardan recién cuando hay respuesta: si OpenAI falla no queda un mensaje sin contestar

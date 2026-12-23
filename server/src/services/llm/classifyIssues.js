@@ -19,6 +19,7 @@ const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 };
  * @returns issues clasificados (prioridad alta primero), el destacado, cuántos salieron de la caché, modelo y tokens
  */
 export async function classifyIssues(repoFullName, issues) {
+  // Almacendados y pendigs
   const { cached, pending } = await findClassifications(repoFullName, issues);
   let fresh = [];
   let tokens = { input: 0, output: 0 };
@@ -61,6 +62,7 @@ export async function classifyIssues(repoFullName, issues) {
   return { issues: classified, highlightedIssue: highlighted?.number, cachedCount: cached.length, model, tokens };
 }
 
+//Arma - manda - revisa antes de usarla
 async function askOpenAI(issues) {
   let completion;
   try {
