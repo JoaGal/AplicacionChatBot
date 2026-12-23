@@ -1,6 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
-import { RepoCard } from "@/components/triage/RepoCard";
-import { TriageResultView } from "@/components/triage/TriageResultView";
+import { RepoCard } from "@/components/chat/triage/RepoCard";
+import { TriageResultView } from "@/components/chat/triage/TriageResultView";
 import type { AssistantBlock } from "@/types/chat";
 import { ToolSteps } from "../ToolSteps";
 
