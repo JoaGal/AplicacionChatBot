@@ -121,7 +121,7 @@ Criterios de aceptación:
 - ⭐ **Feedback 👍/👎** persistido, con actualización optimista.
 - ⭐ **Caché de clasificaciones** según el `updated_at` de cada issue.
 - ⭐ **Rate limiting** con Upstash Redis (y memoria en local).
-- ⭐ **Tests automáticos** con Vitest (60 tests, sin llamar a servicios reales).
+- ⭐ **Tests automáticos** con Vitest (63 tests, sin llamar a servicios reales).
 - ⭐ **Logs estructurados** con `pino` y `X-Request-Id` en cada request.
 - ⭐ **Modo claro/oscuro** y diseño responsive.
 
@@ -172,6 +172,7 @@ No hay reintentos automáticos a propósito: simplifica el código y evita gasta
 - Los argumentos que manda la IA se **validan con Zod** antes de llamar a GitHub (por ejemplo, `limit` de 1 a 20).
 - Si una herramienta falla (issue inexistente, un PR pedido como issue, cuota agotada), el error **vuelve a la IA** para que se lo explique al usuario, sin cortar el chat.
 - **Máximo 4 vueltas** por mensaje: en la última se fuerza `tool_choice: "none"`, así nunca queda en un bucle.
+- **Máximo 4 herramientas distintas** por mensaje, sumando todas las vueltas. Si la IA pide la misma herramienta con los mismos argumentos varias veces (por ejemplo, "clasificá 10 veces"), se ejecuta una sola vez y se reutiliza el resultado. Así un pedido malicioso no multiplica el gasto de tokens ni la cuota de GitHub.
 
 **Edge cases resueltos:**
 - El endpoint `/issues` de GitHub también devuelve PRs: se filtran y se piden de más para completar el `limit`.
@@ -357,6 +358,7 @@ Los tests **no llaman a GitHub, OpenAI ni Supabase**: esas llamadas se reemplaza
 | `server/tests/github/githubClient.test.js` | Cada error de GitHub: 404, cuota agotada con hora de renovación, límite secundario, 5xx, timeout, sin conexión, formato inesperado |
 | `server/tests/llm/tools.test.js` | Herramientas de la IA: argumentos inválidos, herramienta inexistente, errores que vuelven a la IA sin cortar el chat |
 | `server/tests/llm/classifyIssues.test.js` | Clasificación: caché, JSON estructurado con few-shot, reglas después de la IA, orden, destacado y JSON inválido |
+| `server/tests/llm/generateReply.test.js` | Límite de herramientas: pedidos repetidos se ejecutan una vez, máximo 4 por mensaje sumando las vueltas |
 | `server/tests/middleware/handleRateLimit.test.js` | Rate limit: deja pasar, 429 al pasarse del límite y 503 si Redis falla o tarda |
 | `client/tests/utils/github.test.ts` | `parseRepo`: formatos de repo y URL aceptados y rechazados |
 | `client/tests/utils/format.test.ts` | Números, duraciones y fechas relativas ("hace 3 horas") |

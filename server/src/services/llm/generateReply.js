@@ -8,6 +8,12 @@ import { runTool, TOOL_DEFINITIONS } from "./tools/index.js";
 const HISTORY_LIMIT = 20;
 // Máximo de vueltas con OpenAI por mensaje: evita que la IA pida herramientas sin fin
 const MAX_ROUNDS = 4;
+// Máximo de herramientas distintas por mensaje (sumando todas las vueltas): evita que la IA
+// pida, por ejemplo, 10 clasificaciones juntas y gaste tokens o cuota de GitHub de más
+const MAX_TOOL_CALLS = 4;
+const LIMIT_REACHED = JSON.stringify({
+  error: `Se alcanzó el máximo de ${MAX_TOOL_CALLS} herramientas por mensaje. Respondé con los datos que ya tenés.`,
+});
 
 /**
  * Responde el mensaje del usuario. La IA puede pedir herramientas (issues, PRs...):
@@ -31,6 +37,8 @@ export async function generateReply({ repoRef, repoData, history, message }) {
   const sources = new Map(); // por url, para no repetir fuentes
   const tokens = { input: 0, output: 0 };
   let model = env.OPENAI_MODEL;
+  // Herramientas ya ejecutadas en este mensaje, por nombre + argumentos
+  const executed = new Map();
 
   for (let round = 1; round <= MAX_ROUNDS; round++) {
     // En la última vuelta ya no puede pedir herramientas: tiene que responder
@@ -57,17 +65,31 @@ export async function generateReply({ repoRef, repoData, history, message }) {
     // Pidió herramientas: se ejecutan (en paralelo) y se le devuelven los resultados
     messages.push(reply);
     const results = await Promise.all(
-      reply.tool_calls.map((call) => runTool(call.function.name, call.function.arguments, repoRef)),
+      reply.tool_calls.map(async (call) => {
+        const key = `${call.function.name}:${call.function.arguments}`;
+        // Pedido repetido: se reutiliza el resultado, sin volver a ejecutarla
+        if (executed.has(key)) return { content: (await executed.get(key)).content };
+        // Tope alcanzado: no se ejecuta y se le avisa a la IA
+        if (executed.size >= MAX_TOOL_CALLS) return { content: LIMIT_REACHED };
+
+        const promise = runTool(call.function.name, call.function.arguments, repoRef);
+        executed.set(key, promise);
+        return { ...(await promise), isNew: true };
+      }),
     );
     results.forEach((result, i) => {
-      toolCalls.push(result.log);
-      if (result.source) sources.set(result.source.url, result.source);
-      if (result.block) blocks.push(result.block);
-      // Las herramientas que usan OpenAI (clasificar) también gastan tokens
-      if (result.tokens) {
-        tokens.input += result.tokens.input;
-        tokens.output += result.tokens.output;
+      // Lo que se muestra (debug, fuentes, tablas, tokens) se cuenta solo la primera vez
+      if (result.isNew) {
+        toolCalls.push(result.log);
+        if (result.source) sources.set(result.source.url, result.source);
+        if (result.block) blocks.push(result.block);
+        // Las herramientas que usan OpenAI (clasificar) también gastan tokens
+        if (result.tokens) {
+          tokens.input += result.tokens.input;
+          tokens.output += result.tokens.output;
+        }
       }
+      // OpenAI exige una respuesta por cada herramienta pedida, aunque no se haya ejecutado
       messages.push({ role: "tool", tool_call_id: reply.tool_calls[i].id, content: result.content });
     });
   }
