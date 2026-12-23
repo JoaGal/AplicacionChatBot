@@ -32,6 +32,7 @@ https://github.com/user-attachments/assets/52f83449-4674-46cc-a3d4-5d2b48ca5d93
 9. [Variables de entorno](#variables-de-entorno)
 10. [API del servidor](#api-del-servidor)
 11. [Tests](#tests)
+12. [Bonus que no implementé y por qué](#bonus-que-no-implementé-y-por-qué)
 
 ---
 
@@ -124,7 +125,8 @@ Criterios de aceptación:
 - ⭐ **Caché de clasificaciones** según el `updated_at` de cada issue.
 - ⭐ **Rate limiting** con Upstash Redis.
 - ⭐ **Tests automáticos** con Vitest (63 tests, sin llamar a servicios reales).
-- ⭐ **Logs estructurados** con `pino` y `X-Request-Id` en cada request.
+- ⭐ **Observabilidad (parcial)**: logs estructurados con `pino`, un `X-Request-Id` en cada request para seguirlo en los logs, y el panel de debug con herramientas, tiempos y tokens de cada respuesta. Es parcial porque no guarda el historial de las llamadas a la IA en una plataforma de traces (ver [abajo](#bonus-que-no-implementé-y-por-qué)).
+- ⭐ **Accesibilidad básica**: botones con nombre para lectores de pantalla (ARIA), navegación completa con teclado (foco visible, Escape, link "Saltar al contenido"), las respuestas del chat se anuncian solas y el contraste pasa en modo claro y oscuro (verificado con axe).
 - ⭐ **Modo claro/oscuro** y diseño responsive.
 
 ---
@@ -364,3 +366,10 @@ Los tests **no llaman a GitHub, OpenAI ni Supabase**: esas llamadas se reemplaza
 | `client/tests/utils/github.test.ts` | `parseRepo`: formatos de repo y URL aceptados y rechazados |
 | `client/tests/utils/format.test.ts` | Números, duraciones y fechas relativas ("hace 3 horas") |
 | `client/tests/utils/apiFetch.test.ts` | Pedidos al server: ID anónimo del navegador, errores de la API y server apagado |
+
+## Bonus que no implementé y por qué
+
+- **Framework de IA (LangChain, LlamaIndex).** El flujo de la app (tool calling con 4 herramientas, máximo 4 vueltas y validación con Zod) entra en unas 100 líneas con el SDK oficial de OpenAI. Un framework sumaría una dependencia pesada y una capa más para entender y depurar, sin resolver nada que hoy falte.
+- **RAG con embeddings.** RAG sirve para buscar en muchos documentos propios que cambian poco. Acá los datos son issues y PRs que cambian todo el tiempo: es mejor que la IA los consulte en vivo con herramientas que mantener una base de embeddings que se desactualiza.
+- **Streaming.** Con tool calling, la respuesta pasa por varias vueltas antes del texto final, así que hacer streaming bien implica mandar por separado los pasos de las herramientas y el texto. Lo dejé para después y, mientras tanto, la app muestra los pasos con su estado mientras espera (ver [Mejoras futuras](#mejoras-futuras)).
+- **Traces externos (LangSmith, Helicone).** Por eso la observabilidad es parcial: cada request se puede seguir en los logs y el panel de debug muestra el detalle de la última respuesta, pero no queda un historial de cada llamada a la IA (prompt, respuesta, costo) para buscar y comparar en el tiempo. Agregar Helicone sería el siguiente paso: alcanza con cambiar la URL del cliente de OpenAI y sumar un header.
