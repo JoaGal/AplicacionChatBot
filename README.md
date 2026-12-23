@@ -8,12 +8,12 @@
 
 ### Demo en escritorio
 
-<video src="https://github.com/user-attachments/assets/645792cc-22ea-4403-919a-f07b291a5724" width="800" controls></video>
+https://github.com/user-attachments/assets/645792cc-22ea-4403-919a-f07b291a5724
 
 
 ### Demo en celular
 
-<video src="https://github.com/user-attachments/assets/52f83449-4674-46cc-a3d4-5d2b48ca5d93" width="320" controls></video>
+https://github.com/user-attachments/assets/52f83449-4674-46cc-a3d4-5d2b48ca5d93
 
 
 
