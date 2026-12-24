@@ -19,7 +19,13 @@ export function RepoForm() {
     e.preventDefault();
     const repo = parseRepo(value);
     if (!repo) {
-      setError(`Usá el formato owner/repo, por ejemplo ${EXAMPLE_REPO}.`);
+      // Si pegó una página interna (github.com/owner/repo/issues...), se le explica qué pegar
+      const isInnerPage = /github\.com\/[^/\s]+\/[^/\s]+\/\S+/i.test(value);
+      setError(
+        isInnerPage
+          ? `Pegá la URL del repo, sin /issues ni otras páginas. Por ejemplo: github.com/${EXAMPLE_REPO}.`
+          : `Usá el formato owner/repo, por ejemplo ${EXAMPLE_REPO}.`,
+      );
       return;
     }
     router.push(repoPath(repo));
@@ -67,7 +73,7 @@ export function RepoForm() {
         </div>
         <p id="repo-help" className={cn("flex items-center gap-1.5 text-xs", error ? "text-error" : "text-muted")} aria-live="polite">
           {error && <CircleAlert className="size-3.5 shrink-0" />}
-          {error ?? "También podés pegar la URL completa."}
+          {error ?? "También podés pegar la URL del repo."}
         </p>
       </form>
 

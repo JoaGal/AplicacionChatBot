@@ -4,7 +4,8 @@ import type { RepoRef } from "@/types/repo";
 const REPO_PATTERN = /^([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([A-Za-z0-9._-]{1,100})$/;
 
 /**
- * Acepta "owner/repo" o una URL de GitHub (con o sin https, .git o barra final).
+ * Acepta "owner/repo" o la URL del repo en GitHub (con o sin https, .git o barra final).
+ * Las páginas internas (/issues, /pull/123, /tree/main...) no se aceptan.
  * Devuelve null si el formato no es válido.
  */
 export function parseRepo(input: string): RepoRef | null {

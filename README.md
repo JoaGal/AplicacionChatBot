@@ -175,7 +175,7 @@ Trade-offs que acepté:
 - El endpoint `/issues` de GitHub también devuelve PRs: se filtran y se piden de más para completar el `limit`.
 - `open_issues_count` suma issues y PRs: se cuentan los PRs aparte y se restan. Si esa búsqueda falla, el repo se muestra igual.
 - Descripciones larguísimas: se recortan a 2.000 caracteres para no gastar tokens.
-- Repos con formato inválido o URLs completas: el cliente acepta `owner/repo` y `https://github.com/owner/repo` y rechaza el resto con un mensaje claro.
+- Lo que se pega en el buscador: acepta `owner/repo` o la URL del repo (`https://github.com/owner/repo`). Si se pega una página interna (`/issues`, `/pull/123`), se rechaza con un mensaje que explica qué pegar.
 - Variables de entorno: se validan al arrancar, y si falta una el error dice cuál.
 
 **Rate limiting.** En Vercel cada request puede caer en una instancia distinta, así que comparto el contador en Upstash Redis (ventana deslizante). Hay un límite general (60/min por IP) y uno para el chat (10/min), que es el que gasta tokens. Si Redis falla o tarda más de 1 segundo, el request se rechaza con un 503 ("probá en otro momento"): sin contador no hay forma de frenar a alguien que gaste tokens sin límite. En local, sin Upstash, el rate limit se desactiva: el único que hace pedidos es quien desarrolla.
@@ -356,7 +356,7 @@ Los tests **no llaman a GitHub, OpenAI ni Supabase**: esas llamadas se reemplaza
 | `server/tests/llm/classifyIssues.test.js` | Clasificación: caché, JSON estructurado con few-shot, reglas después de la IA, orden, destacado y JSON inválido |
 | `server/tests/llm/generateReply.test.js` | Límite de herramientas: pedidos repetidos se ejecutan una vez, máximo 4 por mensaje sumando las vueltas |
 | `server/tests/middleware/handleRateLimit.test.js` | Rate limit: deja pasar, 429 al pasarse del límite y 503 si Redis falla o tarda |
-| `client/tests/utils/github.test.ts` | `parseRepo`: formatos de repo y URL aceptados y rechazados |
+| `client/tests/utils/github.test.ts` | `parseRepo`: acepta `owner/repo` y la URL del repo; rechaza formatos inválidos y páginas internas |
 | `client/tests/utils/format.test.ts` | Números, duraciones y fechas relativas ("hace 3 horas") |
 | `client/tests/utils/apiFetch.test.ts` | Pedidos al server: ID anónimo del navegador, errores de la API y server apagado |
 
