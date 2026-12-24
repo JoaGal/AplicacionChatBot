@@ -51,6 +51,9 @@ export const issueSchema = z.object({
 
 export const issueListSchema = z.array(issueSchema);
 
+// Respuesta de la búsqueda de GitHub (/search/issues): el total real y los resultados
+export const issueSearchSchema = z.object({ total_count: z.number().int(), items: issueListSchema });
+
 export const pullRequestSchema = z.object({
   number: z.number().int(),
   title: z.string(),

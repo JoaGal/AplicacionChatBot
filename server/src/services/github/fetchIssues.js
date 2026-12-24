@@ -1,25 +1,20 @@
-import { issueListSchema } from "../../schemas/github.js";
-import { githubGet, repoPath } from "./githubClient.js";
+import { issueSearchSchema } from "../../schemas/github.js";
+import { githubGet } from "./githubClient.js";
 
 // El cuerpo de un issue puede ser enorme; se recorta para no gastar tokens del LLM
 const MAX_BODY_LENGTH = 2000;
 
 const labelName = (label) => (typeof label === "string" ? label : label.name);
 
-/** Issues del repositorio, sin pull requests */
+/**
+ * Issues del repositorio (sin PRs), los más recientes primero.
+ * Usa la búsqueda con `is:issue`: el endpoint /issues mezcla issues y PRs, y en repos con muchos PRs
+ * (como vercel/next.js) los más recientes eran casi todos PRs y, al filtrarlos, no quedaba ningún issue.
+ */
 export async function fetchIssues(owner, repo, { state = "open", limit = 10 } = {}) {
-  // Se piden de más porque este endpoint de GitHub mezcla issues con PRs, y después se filtran
-  const items = await githubGet(`${repoPath(owner, repo)}/issues`, issueListSchema, {
-    state,
-    per_page: Math.min(100, limit * 2),
-    sort: "created",
-    direction: "desc",
-  });
-
-  return items
-    .filter((item) => !item.pull_request)
-    .slice(0, limit)
-    .map(toIssue);
+  const q = [`repo:${owner}/${repo}`, "is:issue", state !== "all" && `is:${state}`].filter(Boolean).join(" ");
+  const data = await githubGet("/search/issues", issueSearchSchema, { q, per_page: limit, sort: "created", order: "desc" });
+  return data.items.map(toIssue);
 }
 
 /** Formato propio de un issue (lo usa también fetchIssue) */

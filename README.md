@@ -172,7 +172,7 @@ Trade-offs que acepté:
 - Máximo 4 herramientas distintas por mensaje, sumando todas las vueltas. Si la IA pide la misma herramienta con los mismos argumentos varias veces (por ejemplo, "clasificá 10 veces"), se ejecuta una sola vez y se reutiliza el resultado. Así un pedido malicioso no multiplica el gasto de tokens ni la cuota de GitHub.
 
 **Edge cases que fui encontrando:**
-- El endpoint `/issues` de GitHub también devuelve PRs: se filtran y se piden de más para completar el `limit`.
+- El endpoint `/issues` de GitHub mezcla issues y PRs, y en repos con muchos PRs (como `vercel/next.js`) al filtrarlos no quedaba ningún issue. Por eso uso la búsqueda con `is:issue`, que devuelve solo issues y la cantidad pedida.
 - `open_issues_count` suma issues y PRs: se cuentan los PRs aparte y se restan. Si esa búsqueda falla, el repo se muestra igual.
 - Descripciones larguísimas: se recortan a 2.000 caracteres para no gastar tokens.
 - Lo que se pega en el buscador: acepta `owner/repo` o la URL del repo (`https://github.com/owner/repo`). Si se pega una página interna (`/issues`, `/pull/123`), se rechaza con un mensaje que explica qué pegar.
