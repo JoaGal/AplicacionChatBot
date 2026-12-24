@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { DebugPanel } from "@/components/debug/DebugPanel";
 import { DebugSheet } from "@/components/debug/DebugSheet";
 import { CHAT_SUGGESTIONS } from "@/data/constants";
@@ -37,6 +38,12 @@ export function ChatView({ owner, repo }: { owner: string; repo: string }) {
   useEffect(() => {
     getChat(owner, repo);
   }, [owner, repo]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Si el repo cambió de nombre (facebook/react → react/react), la URL pasa al nombre real
+  const router = useRouter();
+  useEffect(() => {
+    if (repoData && repoData.fullName.toLowerCase() !== repoName.toLowerCase()) router.replace(`/repos/${repoData.fullName}`);
+  }, [repoData]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Baja al último mensaje
   useEffect(() => {

@@ -13,7 +13,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe("githubGet", () => {
   it("devuelve los datos validados cuando GitHub responde bien", async () => {
     mockFetch(jsonResponse(200, { name: "react", extra: true }));
-    await expect(githubGet("/repos/facebook/react", schema)).resolves.toEqual({ name: "react" });
+    await expect(githubGet("/repos/react/react", schema)).resolves.toEqual({ name: "react" });
   });
 
   it("agrega los parámetros a la URL", async () => {

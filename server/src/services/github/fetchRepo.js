@@ -4,20 +4,18 @@ import { githubGet, repoPath } from "./githubClient.js";
 
 /** Datos del repositorio, con issues y PRs abiertos contados por separado */
 export async function fetchRepo(owner, repo) {
-  const fullName = `${owner}/${repo}`;
+  // Primero el repo: si cambió de nombre (facebook/react → react/react), GitHub redirige y devuelve el nombre real
+  const data = await githubGet(repoPath(owner, repo), repoSchema);
 
-  // GitHub suma issues + PRs en `open_issues_count`: los PRs se cuentan aparte con la búsqueda.
-  // Si la búsqueda falla (tiene su propio límite), el repo se devuelve igual.
-  const [repoResult, prResult] = await Promise.allSettled([
-    githubGet(repoPath(owner, repo), repoSchema),
-    githubGet("/search/issues", searchCountSchema, { q: `repo:${fullName} is:pr is:open`, per_page: 1 }),
-  ]);
-
-  if (repoResult.status === "rejected") throw repoResult.reason;
-  if (prResult.status === "rejected") logger.warn({ reason: prResult.reason?.message }, "No se pudo contar los PRs abiertos");
-
-  const data = repoResult.value;
-  const openPullRequests = prResult.status === "fulfilled" ? prResult.value.total_count : null;
+  // GitHub suma issues + PRs en `open_issues_count`: los PRs se cuentan aparte con la búsqueda,
+  // usando el nombre real (la búsqueda no sigue los cambios de nombre). Si falla, el repo se devuelve igual.
+  let openPullRequests = null;
+  try {
+    const result = await githubGet("/search/issues", searchCountSchema, { q: `repo:${data.full_name} is:pr is:open`, per_page: 1 });
+    openPullRequests = result.total_count;
+  } catch (err) {
+    logger.warn({ reason: err?.message }, "No se pudo contar los PRs abiertos");
+  }
 
   return {
     fullName: data.full_name,

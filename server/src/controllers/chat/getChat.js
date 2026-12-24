@@ -7,7 +7,8 @@ const getChat = async (req, res) => {
   const { owner, repo } = req.valid.params;
   // Primero GitHub: si el repo no existe (404), no se llega a crear la conversación
   const repoData = await fetchRepo(owner, repo);
-  const conversation = await getOrCreateConversation(req.clientId, `${owner}/${repo}`.toLowerCase());
+  // Con el nombre real: facebook/react y react/react son la misma conversación
+  const conversation = await getOrCreateConversation(req.clientId, repoData.fullName.toLowerCase());
   const { messages } = await listMessages(req.clientId, conversation.id);
   res.json({ repo: repoData, messages });
 };

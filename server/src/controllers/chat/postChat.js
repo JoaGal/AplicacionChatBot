@@ -21,11 +21,13 @@ const postChat = async (req, res) => {
 
   // Primero el repo: si no existe, falla acá y no se crea una conversación vacía
   const repoData = await timed("GitHub: datos del repo", fetchRepo(owner, repo));
-  const conversation = await getOrCreateConversation(req.clientId, `${owner}/${repo}`.toLowerCase());
+  // Nombre real del repo (si cambió de nombre): lo usan la conversación y las herramientas de la IA
+  const [realOwner, realRepo] = repoData.fullName.split("/");
+  const conversation = await getOrCreateConversation(req.clientId, repoData.fullName.toLowerCase());
   const { messages: history } = await timed("Base de datos: historial", listMessages(req.clientId, conversation.id));
 
   //Trabajo de IA
-  const reply = await timed("OpenAI + herramientas", generateReply({ repoRef: { owner, repo }, repoData, history, message }));
+  const reply = await timed("OpenAI + herramientas", generateReply({ repoRef: { owner: realOwner, repo: realRepo }, repoData, history, message }));
 
   // Se guardan recién cuando hay respuesta: si OpenAI falla no queda un mensaje sin contestar
   const userMessage = await saveMessage(conversation.id, "user", [{ kind: "text", text: message }]);

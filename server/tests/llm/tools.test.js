@@ -9,7 +9,7 @@ const { fetchIssues } = await import("../../src/services/github/fetchIssues.js")
 const { fetchIssue } = await import("../../src/services/github/fetchIssue.js");
 const { runTool, TOOL_DEFINITIONS } = await import("../../src/services/llm/tools/index.js");
 
-const repoRef = { owner: "facebook", repo: "react" };
+const repoRef = { owner: "react", repo: "react" };
 
 describe("TOOL_DEFINITIONS (lista para OpenAI)", () => {
   it("tiene las 4 herramientas con sus parámetros en JSON Schema", () => {
@@ -25,9 +25,9 @@ describe("runTool", () => {
 
     const result = await runTool("list_issues", '{"limit": 3}', repoRef);
 
-    expect(fetchIssues).toHaveBeenCalledWith("facebook", "react", { state: "open", limit: 3 });
+    expect(fetchIssues).toHaveBeenCalledWith("react", "react", { state: "open", limit: 3 });
     expect(result.log).toMatchObject({ name: "list_issues", args: { state: "open", limit: 3 }, status: "ok", summary: "1 issues" });
-    expect(result.source.url).toBe("https://github.com/facebook/react/issues");
+    expect(result.source.url).toBe("https://github.com/react/react/issues");
     // A la IA solo le llega el comienzo de la descripción
     expect(JSON.parse(result.content)[0].body).toHaveLength(300);
   });

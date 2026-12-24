@@ -174,6 +174,7 @@ Trade-offs que acepté:
 **Edge cases que fui encontrando:**
 - El endpoint `/issues` de GitHub mezcla issues y PRs, y en repos con muchos PRs (como `vercel/next.js`) al filtrarlos no quedaba ningún issue. Por eso uso la búsqueda con `is:issue`, que devuelve solo issues y la cantidad pedida.
 - `open_issues_count` suma issues y PRs: se cuentan los PRs aparte y se restan. Si esa búsqueda falla, el repo se muestra igual.
+- Repos que cambiaron de nombre (`facebook/react` → `react/react`): GitHub redirige, pero su búsqueda no. Uso el nombre real que devuelve GitHub para buscar, para guardar la conversación (así no se duplica) y para la URL del chat.
 - Descripciones larguísimas: se recortan a 2.000 caracteres para no gastar tokens.
 - Lo que se pega en el buscador: acepta `owner/repo` o la URL del repo (`https://github.com/owner/repo`). Si se pega una página interna (`/issues`, `/pull/123`), se rechaza con un mensaje que explica qué pegar.
 - Variables de entorno: se validan al arrancar, y si falta una el error dice cuál.
